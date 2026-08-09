@@ -36,6 +36,11 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
 @keyframes row-in {
   from {
     opacity: 0;
