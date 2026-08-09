@@ -19,6 +19,8 @@ export function Dashboard({
   moleculeNames,
   streaming,
   photo,
+  data,
+  reviewPhoto,
 }: {
   page: PartialPage["page"];
   reagents: PartialReagent[];
@@ -27,6 +29,8 @@ export function Dashboard({
   moleculeNames: string[];
   streaming: boolean;
   photo: string | null;
+  data: PartialPage | undefined;
+  reviewPhoto: string | null;
 }) {
   const mwChecks = useMwChecks(reagents);
 
@@ -72,6 +76,9 @@ export function Dashboard({
           reagents={reagents}
           summary={summary}
           mwChecks={mwChecks}
+          reviewPhoto={reviewPhoto}
+          extraction={data}
+          extracting={streaming}
         />
       </div>
 

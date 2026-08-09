@@ -38,3 +38,28 @@ export const pageSchema = z.object({
 
 export type NotebookPage = z.infer<typeof pageSchema>;
 export type Reagent = z.infer<typeof reagentSchema>;
+
+export const reviewSchema = z.object({
+  fields_checked: z
+    .number()
+    .describe(
+      "Total number of fields compared: every reagent cell, page header field, and procedure step"
+    ),
+  findings: z.array(
+    z.object({
+      location: z
+        .string()
+        .describe(
+          "Where the disagreement is, e.g. 'Zr(acac)4 mass_g', 'step 4', 'page date'"
+        ),
+      first_read: z.string().describe("The value from the first transcription"),
+      second_read: z
+        .string()
+        .describe(
+          "The value as read on this pass, or 'unreadable' if it cannot be made out"
+        ),
+    })
+  ),
+});
+
+export type Review = z.infer<typeof reviewSchema>;

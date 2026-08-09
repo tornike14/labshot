@@ -1,9 +1,10 @@
 "use client";
 
 import type { MwCheck } from "@/hooks/useMwChecks";
-import type { PartialReagent } from "@/lib/types";
+import type { PartialPage, PartialReagent } from "@/lib/types";
 import type { VerificationSummary } from "@/lib/verify";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
+import { SecondRead } from "./SecondRead";
 
 interface CheckEntry {
   name: string;
@@ -80,10 +81,16 @@ export function VerificationRail({
   reagents,
   summary,
   mwChecks,
+  reviewPhoto,
+  extraction,
+  extracting,
 }: {
   reagents: PartialReagent[];
   summary: VerificationSummary;
   mwChecks: MwCheck[];
+  reviewPhoto: string | null;
+  extraction: PartialPage | undefined;
+  extracting: boolean;
 }) {
   const entries = collectEntries(reagents, summary);
 
@@ -92,6 +99,12 @@ export function VerificationRail({
       <PanelHeader
         title="Checks"
         meta={summary.checked > 0 ? `${summary.checked} run` : undefined}
+      />
+
+      <SecondRead
+        photo={reviewPhoto}
+        extraction={extraction}
+        extracting={extracting}
       />
 
       {summary.checked > 0 && (

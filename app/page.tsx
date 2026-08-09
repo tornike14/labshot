@@ -122,6 +122,8 @@ export default function Home() {
               moleculeNames={moleculeNames}
               streaming={streaming}
               photo={live ? photo : (viewing.thumbnail ?? null)}
+              data={data}
+              reviewPhoto={live ? photo : null}
             />
           )}
         </main>
