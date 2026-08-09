@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# labshot
 
-## Getting Started
+Point it at a photo of a handwritten lab notebook page and it turns the page into a live dashboard: reagent table, procedure steps, and a 3D structure of whatever it recognized. Rows stream in as the model reads them, so you watch the table build itself.
 
-First, run the development server:
+## Why verification is the point
 
-```bash
+Extraction is table stakes. The real problem is trust: nobody wants to eyeball 40 transcribed cells against a photo to find the one wrong digit. A prep sheet's columns are arithmetically related, though. Mass in grams should equal mmol times molecular weight, and mmol divided by equivalents should be roughly constant down the table. So the app recomputes every row and flags only the cells where the written value and the computed value disagree, typically leaving you with one or two cells to check instead of the whole page. The extraction prompt transcribes exactly what is written and never corrects it, which is what makes the check meaningful.
+
+## Quickstart
+
+```
+git clone https://github.com/tornike14/labshot
+cd labshot
+npm install
+cp .env.example .env.local   # add your ANTHROPIC_API_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Drop a photo of a prep sheet on the page. JPG or PNG, up to 4MB.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+One streaming call feeds everything. The route handler at `app/api/extract/route.ts` sends the image to Claude with a Zod schema, and partial JSON streams back to the client. The reagent table mounts rows as they parse, the verification pass runs client-side per completed row, and the molecule viewer starts resolving reagent names against PubChem the moment the first name lands. Nothing waits for anything else.
 
-## Learn More
+The provider sits behind an env var, so the same code can run against Anthropic's hosted API or a local vision model for labs that don't want notebook pages leaving the building.
 
-To learn more about Next.js, take a look at the following resources:
+## Limitations
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- No bounding boxes. Click-a-cell-to-see-the-source-crop would be the right UX, but vision models don't return reliable pixel coordinates yet. The original photo stays visible under the dashboard instead.
+- Hydrates and organometallics sometimes miss on PubChem. The app searches by common name, and names like Zr(acac)4 don't always resolve. Chips grey out when that happens.
+- Bad handwriting produces bad transcriptions. The model flags digits it isn't sure about, but a confidently wrong reading will only get caught if the arithmetic breaks.
+- The per-IP rate limit is in-memory, so it resets on redeploy. Good enough for a demo, not for production.

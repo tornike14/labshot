@@ -1,0 +1,38 @@
+# labshot
+
+Digitizes handwritten lab notebook pages into a live dashboard. The differentiator is verification: the reagent table's columns are arithmetically related (mass = mmol × MW), so the app recomputes every row and flags cells that don't check out instead of asking a human to confirm 40 fields.
+
+## Stack
+
+- Next.js (App Router) + TypeScript + Tailwind, single Vercel deploy
+- Vercel AI SDK: `streamObject` + Zod schema on `/api/extract`, `useObject` on the client — partial objects stream in, rows mount as they arrive
+- Zod schema lives in `lib/schema.ts`; verification (pure TS, client-side) in `lib/verify.ts`
+- 3Dmol.js for the molecule viewer, resolved by name via PubChem PUG REST
+- No database, no auth. Stateless: image in, dashboard out. API key server-side only.
+
+## Design rules
+
+- Light theme only. Warm off-white background (#FAFAF8), near-black text, one accent (clay #B45F2F, doubles as the flag color), subtle 1px borders, rounded-xl cards, generous padding.
+- Numbers in tabular-nums. No gradients, no glassmorphism, no emoji in UI.
+- Every dashboard section owns its skeleton loader; nothing blocks anything.
+
+## Writing voice
+
+- No em dashes. Plain sentences. No marketing tone. Hedge numbers.
+
+## Commits
+
+- Small, lowercase, plain imperative: `wire up streaming extraction`, `flag mass mismatches`. No scopes, no conventional-commit prefixes, no emoji, no trailers or attribution footers of any kind.
+
+## Secrets
+
+- Never read `.env.local` or any `.env*` file. If you need to know whether a key or variable is set, ask instead of reading. The only exception is `.env.example`, which must only ever contain empty placeholders.
+
+## Guardrails
+
+- Extraction prompt transcribes as written and never silently corrects; ambiguous digits go to `low_confidence`.
+- Key-abuse guards on the route: 4MB image cap, maxOutputTokens cap, in-memory per-IP throttle (5/hour).
+
+## Agent files
+
+- AGENTS.md and CLAUDE.md are identical copies. Any edit to one must be mirrored to the other.
