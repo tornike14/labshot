@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { MwCheck } from "@/hooks/useMwChecks";
 import { download, exportFilename, toCsv, toJson } from "@/lib/export";
 import type { PartialPage, PartialReagent, ProcedureStep } from "@/lib/types";
@@ -26,13 +26,6 @@ export function ExportButtons({
   disabled: boolean;
 }) {
   const [justExported, setJustExported] = useState<Format | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, []);
 
   const handleExport = (format: Format) => {
     if (justExported) return;
@@ -43,7 +36,7 @@ export function ExportButtons({
       download(exportFilename(page, "csv"), toCsv(input), "text/csv");
     }
     setJustExported(format);
-    timer.current = setTimeout(() => setJustExported(null), COOLDOWN_MS);
+    setTimeout(() => setJustExported(null), COOLDOWN_MS);
   };
 
   const buttonClass =
