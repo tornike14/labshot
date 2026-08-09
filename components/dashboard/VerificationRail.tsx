@@ -1,5 +1,6 @@
 "use client";
 
+import type { MwCheck } from "@/hooks/useMwChecks";
 import type { PartialReagent } from "@/lib/types";
 import type { VerificationSummary } from "@/lib/verify";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
@@ -49,12 +50,35 @@ function collectEntries(
   return entries;
 }
 
+function MwLine({ check }: { check: MwCheck }) {
+  const tone =
+    check.status === "match"
+      ? "text-pass"
+      : check.status === "close"
+        ? "text-warn"
+        : "text-accent";
+  const mark =
+    check.status === "match" ? "✓" : check.status === "close" ? "≈" : "✗";
+
+  return (
+    <li className="row-in flex items-baseline justify-between gap-2 py-1.5 text-[13px] first:pt-0">
+      <span className="truncate">{check.name}</span>
+      <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
+        page {check.writtenMw} · db {check.expectedMw.toFixed(2)}{" "}
+        <span className={tone}>{mark}</span>
+      </span>
+    </li>
+  );
+}
+
 export function VerificationRail({
   reagents,
   summary,
+  mwChecks,
 }: {
   reagents: PartialReagent[];
   summary: VerificationSummary;
+  mwChecks: MwCheck[];
 }) {
   const entries = collectEntries(reagents, summary);
 
@@ -106,6 +130,19 @@ export function VerificationRail({
             </li>
           ))}
         </ul>
+      )}
+
+      {mwChecks.length > 0 && (
+        <div className="mt-4 border-t border-border pt-3">
+          <h3 className="mb-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
+            MW vs PubChem
+          </h3>
+          <ul className="divide-y divide-border">
+            {mwChecks.map((c) => (
+              <MwLine key={c.name} check={c} />
+            ))}
+          </ul>
+        </div>
       )}
     </Panel>
   );

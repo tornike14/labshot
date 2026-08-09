@@ -9,13 +9,8 @@ import {
   presentSteps,
   type PartialPage,
 } from "@/lib/types";
-import {
-  buildSession,
-  deleteSession,
-  loadSessions,
-  saveSession,
-  type SavedSession,
-} from "@/lib/sessions";
+import { buildSession, type SavedSession } from "@/lib/sessions";
+import { useSessions } from "@/hooks/useSessions";
 import { TopBar, type RunStatus } from "@/components/layout/TopBar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { DropZone } from "@/components/upload/DropZone";
@@ -23,20 +18,16 @@ import { Dashboard } from "@/components/dashboard/Dashboard";
 
 export default function Home() {
   const [photo, setPhoto] = useState<string | null>(null);
-  const [sessions, setSessions] = useState<SavedSession[]>([]);
   const [viewing, setViewing] = useState<SavedSession | null>(null);
   const [runCount, setRunCount] = useState(0);
   const runId = useRef<string | null>(null);
   const wasLoading = useRef(false);
+  const { sessions, save, remove } = useSessions();
 
   const { object, submit, isLoading, error } = useObject({
     api: "/api/extract",
     schema: pageSchema,
   });
-
-  useEffect(() => {
-    setSessions(loadSessions());
-  }, []);
 
   const live = viewing == null;
   const data = (live ? object : viewing.data) as PartialPage | undefined;
@@ -56,12 +47,10 @@ export default function Home() {
   // persist a finished live run into the session list
   useEffect(() => {
     if (wasLoading.current && !isLoading && object && runId.current && photo) {
-      buildSession(runId.current, object as PartialPage, photo).then(
-        (session) => setSessions(saveSession(session))
-      );
+      buildSession(runId.current, object as PartialPage, photo).then(save);
     }
     wasLoading.current = isLoading;
-  }, [isLoading, object, photo]);
+  }, [isLoading, object, photo, save]);
 
   const started = photo != null || viewing != null;
   const streaming = live && isLoading;
@@ -95,7 +84,7 @@ export default function Home() {
           activeId={viewing?.id ?? null}
           onSelect={setViewing}
           onDelete={(id) => {
-            setSessions(deleteSession(id));
+            remove(id);
             if (viewing?.id === id) setViewing(null);
           }}
           onNew={() => setViewing(null)}
@@ -125,12 +114,12 @@ export default function Home() {
 
           {started && (
             <Dashboard
+              key={viewing?.id ?? `live-${runCount}`}
               page={data?.page}
               reagents={reagents}
               steps={steps}
               summary={summary}
               moleculeNames={moleculeNames}
-              moleculeKey={viewing?.id ?? `live-${runCount}`}
               streaming={streaming}
               photo={live ? photo : (viewing.thumbnail ?? null)}
             />

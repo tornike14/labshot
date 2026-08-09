@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GLViewer } from "3dmol";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
+import { fetchSdf } from "@/lib/pubchem";
 
 type ChipState = "pending" | "ok" | "miss";
 
@@ -13,18 +14,6 @@ interface Candidate {
 }
 
 const DEBOUNCE_MS = 600;
-
-async function fetchSdf(name: string): Promise<string | null> {
-  try {
-    const url = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(
-      name
-    )}/SDF?record_type=3d`;
-    const res = await fetch(url);
-    return res.ok ? await res.text() : null;
-  } catch {
-    return null;
-  }
-}
 
 export function MoleculeViewer({ names }: { names: string[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
