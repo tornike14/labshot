@@ -9,6 +9,7 @@ Digitizes handwritten lab notebook pages into a live dashboard. The differentiat
 - Zod schema lives in `lib/schema.ts`; verification (pure TS, client-side) in `lib/verify.ts`
 - 3Dmol.js for the molecule viewer, resolved by name via PubChem PUG REST
 - No database, no auth. Stateless: image in, dashboard out. API key server-side only.
+- Extraction provider is chosen in `lib/model.ts`: Anthropic by default, any OpenAI-compatible server when `EXTRACTION_BASE_URL` is set. Never hardcode a provider in the route.
 
 ## Design rules
 
