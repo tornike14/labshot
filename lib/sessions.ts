@@ -1,0 +1,94 @@
+import { presentReagents, presentSteps, type PartialPage } from "./types";
+import { verifyReagents } from "./verify";
+
+export interface SavedSession {
+  id: string;
+  createdAt: number;
+  title: string;
+  sampleId?: string;
+  date?: string;
+  reagentCount: number;
+  stepCount: number;
+  flagCount: number;
+  data: PartialPage;
+  thumbnail?: string;
+}
+
+const STORAGE_KEY = "labshot.sessions";
+const MAX_SESSIONS = 20;
+const THUMBNAIL_EDGE = 320;
+
+export function loadSessions(): SavedSession[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as SavedSession[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+// drops oldest sessions until the payload fits the localStorage quota
+function persist(sessions: SavedSession[]): SavedSession[] {
+  let list = sessions.slice(0, MAX_SESSIONS);
+  while (list.length > 0) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      return list;
+    } catch {
+      list = list.slice(0, -1);
+    }
+  }
+  return list;
+}
+
+export function saveSession(session: SavedSession): SavedSession[] {
+  const rest = loadSessions().filter((s) => s.id !== session.id);
+  return persist([session, ...rest]);
+}
+
+export function deleteSession(id: string): SavedSession[] {
+  return persist(loadSessions().filter((s) => s.id !== id));
+}
+
+export async function buildSession(
+  id: string,
+  data: PartialPage,
+  photo: string
+): Promise<SavedSession> {
+  const reagents = presentReagents(data.reagents);
+  return {
+    id,
+    createdAt: Date.now(),
+    title:
+      data.page?.title ||
+      data.page?.sample_id ||
+      data.page?.aim?.slice(0, 40) ||
+      "Untitled page",
+    sampleId: data.page?.sample_id,
+    date: data.page?.date,
+    reagentCount: reagents.length,
+    stepCount: presentSteps(data.procedure).length,
+    flagCount: verifyReagents(reagents).issues,
+    data,
+    thumbnail: await makeThumbnail(photo),
+  };
+}
+
+function makeThumbnail(dataUrl: string): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(THUMBNAIL_EDGE / Math.max(img.width, img.height), 1);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return resolve(undefined);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.7));
+    };
+    img.onerror = () => resolve(undefined);
+    img.src = dataUrl;
+  });
+}
