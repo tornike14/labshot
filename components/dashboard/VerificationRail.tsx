@@ -1,0 +1,112 @@
+"use client";
+
+import type { PartialReagent } from "@/lib/types";
+import type { VerificationSummary } from "@/lib/verify";
+import { Panel, PanelHeader } from "@/components/ui/Panel";
+
+interface CheckEntry {
+  name: string;
+  detail: string;
+  kind: "fail" | "warn";
+}
+
+function collectEntries(
+  reagents: PartialReagent[],
+  summary: VerificationSummary
+): CheckEntry[] {
+  const entries: CheckEntry[] = [];
+
+  summary.rows.forEach((row, i) => {
+    const name = reagents[i]?.name ?? `Row ${i + 1}`;
+    const written = reagents[i]?.mass_g;
+
+    if (
+      (row.massStatus === "fail" || row.massStatus === "warn") &&
+      row.expectedMass != null
+    ) {
+      entries.push({
+        name,
+        detail: `written ${written != null ? written.toFixed(3) : "—"} g · computed ${row.expectedMass.toFixed(3)} g`,
+        kind: row.massStatus === "fail" ? "fail" : "warn",
+      });
+    }
+    if (row.equivOutlier && row.mmolPerEquiv != null) {
+      entries.push({
+        name,
+        detail: `mmol/equiv ${row.mmolPerEquiv.toFixed(3)} · inconsistent with other rows`,
+        kind: "warn",
+      });
+    }
+    for (const field of row.flaggedFields) {
+      entries.push({
+        name,
+        detail: `hard to read: ${field} · check the photo`,
+        kind: "warn",
+      });
+    }
+  });
+
+  return entries;
+}
+
+export function VerificationRail({
+  reagents,
+  summary,
+}: {
+  reagents: PartialReagent[];
+  summary: VerificationSummary;
+}) {
+  const entries = collectEntries(reagents, summary);
+
+  return (
+    <Panel className="h-full">
+      <PanelHeader
+        title="Checks"
+        meta={summary.checked > 0 ? `${summary.checked} run` : undefined}
+      />
+
+      {summary.checked > 0 && (
+        <div className="mb-3 flex gap-2">
+          <span className="rounded bg-pass-soft px-2 py-1 font-mono text-[11px] tabular-nums text-pass">
+            {summary.passed} pass
+          </span>
+          <span
+            className={`rounded px-2 py-1 font-mono text-[11px] tabular-nums ${
+              summary.issues > 0
+                ? "bg-accent-soft text-accent"
+                : "bg-background text-muted"
+            }`}
+          >
+            {summary.issues} flagged
+          </span>
+        </div>
+      )}
+
+      {summary.checked === 0 ? (
+        <p className="text-[13px] leading-relaxed text-muted">
+          Checks run as rows complete: mass = mmol × MW, plus equivalents
+          consistency across the table.
+        </p>
+      ) : entries.length === 0 ? (
+        <p className="text-[13px] text-pass">
+          Every checked row is arithmetically consistent.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {entries.map((e, i) => (
+            <li key={i} className="row-in py-2 text-[13px] first:pt-0">
+              <span
+                className={`font-medium ${e.kind === "fail" ? "text-accent" : "text-warn"}`}
+              >
+                {e.name}
+              </span>
+              <span className="block font-mono text-xs tabular-nums text-muted">
+                {e.detail}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
