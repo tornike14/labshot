@@ -1,5 +1,5 @@
-import { anthropic } from "@ai-sdk/anthropic";
 import { streamObject } from "ai";
+import { extractionModel } from "@/lib/model";
 import { pageSchema } from "@/lib/schema";
 import { allowRequest } from "@/lib/ratelimit";
 
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   }
 
   const result = streamObject({
-    model: anthropic("claude-sonnet-5"),
+    model: extractionModel(),
     schema: pageSchema,
     maxOutputTokens: 4096,
     system: SYSTEM,
