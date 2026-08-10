@@ -67,11 +67,10 @@ function MwLine({ check }: { check: MwCheck }) {
       : check.expectedMw.toFixed(2);
 
   return (
-    <li className="row-in flex items-baseline justify-between gap-2 py-1.5 text-[13px] first:pt-0">
-      <span className="truncate">{check.name}</span>
-      <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
-        page {check.writtenMw} · db {db}{" "}
-        <span className={tone}>{mark}</span>
+    <li className="row-in flex flex-wrap items-baseline justify-between gap-x-3 py-1.5 text-[13px] first:pt-0">
+      <span>{check.name}</span>
+      <span className="font-mono text-xs tabular-nums text-muted">
+        page {check.writtenMw} · db {db} <span className={tone}>{mark}</span>
       </span>
     </li>
   );

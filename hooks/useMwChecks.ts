@@ -5,6 +5,7 @@ import type { PartialReagent } from "@/lib/types";
 import {
   fetchMolecularWeight,
   hydrateWaterCount,
+  stripHydrate,
   WATER_MW,
 } from "@/lib/pubchem";
 
@@ -51,8 +52,16 @@ async function checkReagent(r: PartialReagent): Promise<MwCheck | null> {
     };
   }
 
-  if (!r.lookup_name || r.lookup_name === name) return null;
-  const dbMw = await fetchMolecularWeight(r.lookup_name);
+  const anhydrous = Array.from(
+    new Set([r.lookup_name, stripHydrate(name)])
+  ).filter(
+    (candidate): candidate is string => !!candidate && candidate !== name
+  );
+  let dbMw: number | null = null;
+  for (const candidate of anhydrous) {
+    dbMw = await fetchMolecularWeight(candidate);
+    if (dbMw != null) break;
+  }
   if (dbMw == null) return null;
 
   const waters = hydrateWaterCount(name);
