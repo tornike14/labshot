@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export type RunStatus = "idle" | "reading" | "done" | "saved";
 
 export function TopBar({
@@ -16,7 +18,15 @@ export function TopBar({
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur-sm">
       <div className="flex items-center gap-4 px-4 py-3 sm:px-6">
-        <h1 className="text-[15px] font-semibold tracking-tight">labshot</h1>
+        <h1 className="text-[15px] font-semibold tracking-tight">
+          <Link
+            href="/"
+            title="Back to the labshot home page"
+            className="transition-opacity hover:opacity-60"
+          >
+            labshot
+          </Link>
+        </h1>
         <span className="hidden text-xs text-muted sm:inline">
           handwritten prep sheet → verified dashboard
         </span>
