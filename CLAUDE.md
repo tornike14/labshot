@@ -36,4 +36,4 @@ Digitizes handwritten lab notebook pages into a live dashboard. The differentiat
 
 ## Agent files
 
-- AGENTS.md and CLAUDE.md are identical copies. Any edit to one must be mirrored to the other.
+- AGENTS.md and CLAUDE.md are identical copies. Any edit to one must be mirrored to the other. The one exception is the Next.js-managed block at the bottom of AGENTS.md, which `next dev` maintains on its own.
