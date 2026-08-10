@@ -59,3 +59,7 @@ The provider sits behind one env var. By default extraction runs on Anthropic's 
 - Bad handwriting produces bad transcriptions. The model flags digits it isn't sure about, and the second read catches more, but a confidently wrong reading in both passes will only get caught if the arithmetic breaks.
 - The per-IP rate limit is in-memory, so it resets on redeploy. Good enough for a demo, not for production.
 - One page type. Reagent tables and numbered procedures parse well; condition grids, plots, and spectra are not extracted yet.
+
+## License
+
+MIT. Use it, fork it, run it inside your lab.
