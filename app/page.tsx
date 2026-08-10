@@ -44,10 +44,14 @@ export default function Home() {
     [reagents]
   );
 
-  // persist a finished live run into the session list
+  // persist a finished live run into the session list, unless the image
+  // turned out not to be a lab page
   useEffect(() => {
     if (wasLoading.current && !isLoading && object && runId.current && photo) {
-      buildSession(runId.current, object as PartialPage, photo).then(save);
+      const result = object as PartialPage;
+      if (result.looks_like_lab_page !== false) {
+        buildSession(runId.current, result, photo).then(save);
+      }
     }
     wasLoading.current = isLoading;
   }, [isLoading, object, photo, save]);

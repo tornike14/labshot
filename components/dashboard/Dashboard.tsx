@@ -34,6 +34,41 @@ export function Dashboard({
 }) {
   const mwChecks = useMwChecks(reagents);
 
+  const noContent =
+    reagents.length === 0 &&
+    steps.length === 0 &&
+    !page?.title &&
+    !page?.sample_id &&
+    !page?.date &&
+    !page?.aim;
+  const notLabPage =
+    !streaming &&
+    data != null &&
+    (data.looks_like_lab_page === false ||
+      (noContent && data.looks_like_lab_page !== true));
+
+  if (notLabPage) {
+    return (
+      <div className="mt-4 space-y-3">
+        <p className="row-in rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn">
+          This doesn&apos;t look like a prep sheet. Try a photo of a
+          handwritten page with a reagent table and numbered steps.
+        </p>
+        {photo && (
+          <Panel>
+            <PanelHeader title="Source" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photo}
+              alt="Uploaded image"
+              className="max-h-96 w-full rounded border border-border object-contain"
+            />
+          </Panel>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="mt-4 space-y-3">
       <div className="row-in flex items-start justify-between gap-4">

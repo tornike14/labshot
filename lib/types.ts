@@ -10,6 +10,7 @@ export interface ProcedureStep {
 }
 
 export interface PartialPage {
+  looks_like_lab_page?: boolean;
   page?: Partial<NotebookPage["page"]>;
   reagents?: (PartialReagent | null | undefined)[];
   procedure?: (ProcedureStep | null | undefined)[];

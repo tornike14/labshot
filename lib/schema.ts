@@ -21,6 +21,11 @@ export const reagentSchema = z.object({
 });
 
 export const pageSchema = z.object({
+  looks_like_lab_page: z
+    .boolean()
+    .describe(
+      "true when the image shows a lab notebook page, prep sheet, or similar handwritten scientific record; false for anything else"
+    ),
   page: z.object({
     date: z.string().optional().describe("Date as written"),
     sample_id: z.string().optional().describe("Sample or experiment ID"),
