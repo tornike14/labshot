@@ -52,7 +52,10 @@ button:not(:disabled),
   }
 }
 
-.row-in {
+/* Rows fade in only while a page is being read, which is what the animation is
+   for: showing content mount as it parses. A saved session is already whole,
+   so replaying it on every switch between reports is just noise. */
+.animate-rows .row-in {
   animation: row-in 0.35s ease-out both;
 }
 

@@ -1,6 +1,9 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import type { SavedSession } from "@/lib/sessions";
+
+type SortMode = "recent" | "flagged";
 
 function relTime(ts: number): string {
   const mins = Math.round((Date.now() - ts) / 60000);
@@ -24,6 +27,20 @@ export function Sidebar({
   onDelete: (id: string) => void;
   onNew: () => void;
 }) {
+  const [sort, setSort] = useState<SortMode>("recent");
+
+  // after a batch the list is a review queue, and the only pages worth opening
+  // are the ones that disagreed with themselves, so they can be pulled up top
+  const ordered = useMemo(() => {
+    const list = [...sessions];
+    list.sort((a, b) =>
+      sort === "flagged" && a.flagCount !== b.flagCount
+        ? b.flagCount - a.flagCount
+        : b.createdAt - a.createdAt
+    );
+    return list;
+  }, [sessions, sort]);
+
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card/60 lg:flex">
       <div className="p-3">
@@ -35,8 +52,27 @@ export function Sidebar({
         </button>
       </div>
 
-      <div className="px-3 pb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-        Sessions
+      <div className="flex items-center justify-between px-3 pb-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+          Sessions
+        </span>
+        {sessions.length > 1 && (
+          <div className="flex gap-0.5">
+            {(["recent", "flagged"] as const).map((mode) => (
+              <button
+                key={mode}
+                onClick={() => setSort(mode)}
+                className={`rounded px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
+                  sort === mode
+                    ? "bg-accent-soft text-accent"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto px-2 pb-3">
@@ -46,7 +82,7 @@ export function Sidebar({
           </p>
         ) : (
           <ul className="space-y-0.5">
-            {sessions.map((s) => (
+            {ordered.map((s) => (
               <li key={s.id} className="group relative">
                 <button
                   onClick={() => onSelect(s)}

@@ -42,9 +42,27 @@ function persist(sessions: SavedSession[]): SavedSession[] {
   return list;
 }
 
+// Pages from one experiment often carry the same heading, so a batch of them
+// would fill the sidebar with identical rows and stop being reviewable. Done
+// at save time rather than in buildSession because saves run concurrently and
+// this way each one sees what the previous one actually wrote.
+export function disambiguateTitle(title: string, taken: string[]): string {
+  if (!taken.includes(title)) return title;
+  let n = 2;
+  while (taken.includes(`${title} p${n}`)) n += 1;
+  return `${title} p${n}`;
+}
+
 export function saveSession(session: SavedSession): SavedSession[] {
   const rest = loadSessions().filter((s) => s.id !== session.id);
-  return persist([session, ...rest]);
+  const titled = {
+    ...session,
+    title: disambiguateTitle(
+      session.title,
+      rest.map((s) => s.title)
+    ),
+  };
+  return persist([titled, ...rest]);
 }
 
 export function deleteSession(id: string): SavedSession[] {

@@ -5,7 +5,9 @@ Digitizes handwritten lab notebook pages into a live dashboard. The differentiat
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind, single Vercel deploy
-- Vercel AI SDK: `streamObject` + Zod schema on `/api/extract`, `useObject` on the client — partial objects stream in, rows mount as they arrive
+- Vercel AI SDK: `streamObject` + Zod schema on `/api/extract`. Partial objects stream in, rows mount as they arrive.
+- Extraction is driven from `lib/extractStream.ts`, plain `fetch` plus the SDK's own `parsePartialJson`, because `useObject` only tracks one stream and batch needs several. `useObject` still drives the single second-read stream in `SecondRead.tsx`. Do not reintroduce it for extraction.
+- Batch upload is a client-side queue, `hooks/useBatch.ts`, 2 pages at a time. Cap per run is `NEXT_PUBLIC_BATCH_LIMIT` (default 3, 0 means no cap). Each finished page saves itself as a session, so the sidebar doubles as the review queue.
 - Zod schema lives in `lib/schema.ts`; verification (pure TS, client-side) in `lib/verify.ts`
 - 3Dmol.js for the molecule viewer, resolved by name via PubChem PUG REST
 - No database, no auth. Stateless: image in, dashboard out. API key server-side only.
@@ -33,6 +35,7 @@ Digitizes handwritten lab notebook pages into a live dashboard. The differentiat
 
 - Extraction prompt transcribes as written and never silently corrects; ambiguous digits go to `low_confidence`.
 - Key-abuse guards on the route: 4MB image cap, maxOutputTokens cap, in-memory per-IP throttle (5/hour).
+- Accepted formats are JPEG, PNG and WebP, listed once in `lib/files.ts` and enforced on both sides. The API also takes GIF, deliberately left out. An unsupported format comes back from the API as an empty stream, which is indistinguishable from a page that was not a lab page, so it has to be caught before the call. Oversized photos are resized client-side rather than rejected.
 
 ## Agent files
 

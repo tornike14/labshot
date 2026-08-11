@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useObject } from "@ai-sdk/react";
-import { pageSchema } from "@/lib/schema";
+import { useCallback, useMemo, useState } from "react";
 import { verifyReagents } from "@/lib/verify";
 import {
   presentReagents,
@@ -11,26 +9,31 @@ import {
 } from "@/lib/types";
 import { buildSession, type SavedSession } from "@/lib/sessions";
 import { useSessions } from "@/hooks/useSessions";
+import { useBatch } from "@/hooks/useBatch";
 import { TopBar, type RunStatus } from "@/components/layout/TopBar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { DropZone } from "@/components/upload/DropZone";
+import { BatchProgress } from "@/components/upload/BatchProgress";
 import { Dashboard } from "@/components/dashboard/Dashboard";
 
 export default function Home() {
-  const [photo, setPhoto] = useState<string | null>(null);
   const [viewing, setViewing] = useState<SavedSession | null>(null);
-  const [runCount, setRunCount] = useState(0);
-  const runId = useRef<string | null>(null);
-  const wasLoading = useRef(false);
   const { sessions, save, remove } = useSessions();
 
-  const { object, submit, isLoading, error } = useObject({
-    api: "/api/extract",
-    schema: pageSchema,
-  });
+  // every page that finishes becomes a session as soon as it is done, so the
+  // sidebar fills up during the run and doubles as the review queue
+  const keep = useCallback(
+    (id: string, data: PartialPage, photo: string) => {
+      buildSession(id, data, photo).then(save);
+    },
+    [save]
+  );
+
+  const batch = useBatch(keep);
 
   const live = viewing == null;
-  const data = (live ? object : viewing.data) as PartialPage | undefined;
+  const current = batch.focus;
+  const data = (live ? current?.data : viewing.data) as PartialPage | undefined;
 
   const reagents = useMemo(() => presentReagents(data?.reagents), [data?.reagents]);
   const steps = useMemo(() => presentSteps(data?.procedure), [data?.procedure]);
@@ -44,20 +47,9 @@ export default function Home() {
     [reagents]
   );
 
-  // persist a finished live run into the session list, unless the image
-  // turned out not to be a lab page
-  useEffect(() => {
-    if (wasLoading.current && !isLoading && object && runId.current && photo) {
-      const result = object as PartialPage;
-      if (result.looks_like_lab_page !== false) {
-        buildSession(runId.current, result, photo).then(save);
-      }
-    }
-    wasLoading.current = isLoading;
-  }, [isLoading, object, photo, save]);
-
-  const started = photo != null || viewing != null;
-  const streaming = live && isLoading;
+  const started = batch.items.length > 0 || viewing != null;
+  const streaming =
+    live && (current?.status === "reading" || (batch.running && current == null));
   const status: RunStatus = !started
     ? "idle"
     : streaming
@@ -66,13 +58,16 @@ export default function Home() {
         ? "done"
         : "saved";
 
-  const handleImage = (dataUrl: string) => {
-    setViewing(null);
-    setPhoto(dataUrl);
-    setRunCount((n) => n + 1);
-    runId.current = crypto.randomUUID();
-    submit({ image: dataUrl });
-  };
+  // a clean single page keeps the strip out of the way, but anything that went
+  // wrong has to be visible even when it was the only file
+  const showProgress =
+    batch.items.length > 1 ||
+    batch.items.some(
+      (i) =>
+        i.status === "failed" ||
+        i.status === "limited" ||
+        i.status === "canceled"
+    );
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -91,16 +86,29 @@ export default function Home() {
             remove(id);
             if (viewing?.id === id) setViewing(null);
           }}
-          onNew={() => setViewing(null)}
+          onNew={() => {
+            setViewing(null);
+            batch.reset();
+          }}
         />
 
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6">
           {live ? (
-            <DropZone
-              onImage={handleImage}
-              compact={started}
-              disabled={isLoading}
-            />
+            <>
+              <DropZone
+                onStart={batch.start}
+                busy={batch.running}
+                compact={started}
+              />
+              {showProgress && (
+                <BatchProgress
+                  items={batch.items}
+                  counts={batch.counts}
+                  running={batch.running}
+                  onCancel={batch.cancel}
+                />
+              )}
+            </>
           ) : (
             <button
               onClick={() => setViewing(null)}
@@ -110,24 +118,18 @@ export default function Home() {
             </button>
           )}
 
-          {live && error && (
-            <p className="mt-4 rounded-lg border border-accent/40 bg-accent-soft px-4 py-3 text-sm text-accent">
-              {error.message || "Extraction failed. Try again."}
-            </p>
-          )}
-
           {started && (
             <Dashboard
-              key={viewing?.id ?? `live-${runCount}`}
+              key={viewing?.id ?? current?.id ?? "live"}
               page={data?.page}
               reagents={reagents}
               steps={steps}
               summary={summary}
               moleculeNames={moleculeNames}
               streaming={streaming}
-              photo={live ? photo : (viewing.thumbnail ?? null)}
+              photo={live ? (current?.photo ?? null) : (viewing.thumbnail ?? null)}
               data={data}
-              reviewPhoto={live ? photo : null}
+              reviewPhoto={live ? (current?.photo ?? null) : null}
             />
           )}
         </main>

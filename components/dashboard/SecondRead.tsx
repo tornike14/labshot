@@ -32,16 +32,22 @@ export function SecondRead({
     );
   }
 
+  // The second read is the third verification class and the one a first-time
+  // visitor is least likely to find, so it gets stated rather than tucked away
+  // behind a tooltip.
   if (object == null) {
     return (
-      <div className="mb-3">
+      <div className="mb-3 rounded-lg border border-accent/40 bg-accent-soft p-3">
         <button
           onClick={() => submit({ image: photo, extraction })}
-          title="Re-reads the page from scratch and reports only where the two readings disagree, like a witness countersigning the entry."
-          className="rounded border border-border bg-card px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-muted transition-colors hover:border-accent/50 hover:text-foreground"
+          className="w-full rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
         >
           Run second read
         </button>
+        <p className="mt-2 text-xs leading-relaxed text-muted">
+          Reads the page again from scratch and reports only the fields where
+          the two readings disagree, like a witness countersigning the entry.
+        </p>
         {error && (
           <p className="mt-2 text-xs text-accent">
             {error.message || "Second read failed. Try again."}

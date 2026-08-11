@@ -25,3 +25,21 @@ export function presentReagents(
 export function presentSteps(raw: PartialPage["procedure"]): ProcedureStep[] {
   return (raw ?? []).filter((s): s is ProcedureStep => s != null);
 }
+
+// A run that came back empty is treated the same as one the model rejected,
+// since both mean there is no page to review. Only call this on a finished
+// extraction: mid-stream every page looks empty. The batch queue and the
+// dashboard both decide from here so a rejected page cannot be saved by one
+// and shown by the other.
+export function isNotLabPage(data: PartialPage): boolean {
+  if (data.looks_like_lab_page === false) return true;
+  if (data.looks_like_lab_page === true) return false;
+  return (
+    presentReagents(data.reagents).length === 0 &&
+    presentSteps(data.procedure).length === 0 &&
+    !data.page?.title &&
+    !data.page?.sample_id &&
+    !data.page?.date &&
+    !data.page?.aim
+  );
+}
