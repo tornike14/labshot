@@ -78,30 +78,49 @@ async function checkReagent(r: PartialReagent): Promise<MwCheck | null> {
   };
 }
 
-export function useMwChecks(reagents: PartialReagent[]): MwCheck[] {
-  const [checks, setChecks] = useState<MwCheck[]>([]);
-  const known = useRef(new Set<string>());
+const NO_CHECKS: MwCheck[] = [];
+
+// Results and looked-up names are both held per page, so switching reports
+// shows each page its own checks and coming back to one still has them.
+// Keeping only the current page's results would empty the panel on return,
+// because the names are already marked as looked up and never fetch again.
+// This used to be handled by remounting the whole dashboard, which rebuilt
+// every panel on each switch.
+export function useMwChecks(
+  reagents: PartialReagent[],
+  pageId: string
+): MwCheck[] {
+  const [byPage, setByPage] = useState<Record<string, MwCheck[]>>({});
+  const seen = useRef(new Map<string, Set<string>>());
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      let known = seen.current.get(pageId);
+      if (!known) {
+        known = new Set<string>();
+        seen.current.set(pageId, known);
+      }
+
       const pending = reagents.filter(
-        (r) => r.name && r.mw != null && !known.current.has(r.name)
+        (r) => r.name && r.mw != null && !known.has(r.name)
       );
       if (pending.length === 0) return;
-      pending.forEach((r) => known.current.add(r.name as string));
+      pending.forEach((r) => known.add(r.name as string));
 
       pending.forEach(async (r) => {
         const check = await checkReagent(r);
-        if (check) {
-          setChecks((prev) => [
-            ...prev.filter((c) => c.name !== check.name),
+        if (!check) return;
+        setByPage((prev) => ({
+          ...prev,
+          [pageId]: [
+            ...(prev[pageId] ?? []).filter((c) => c.name !== check.name),
             check,
-          ]);
-        }
+          ],
+        }));
       });
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [reagents]);
+  }, [reagents, pageId]);
 
-  return checks;
+  return byPage[pageId] ?? NO_CHECKS;
 }

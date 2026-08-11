@@ -1,17 +1,23 @@
 "use client";
 
 import { useMwChecks } from "@/hooks/useMwChecks";
-import type { PartialPage, PartialReagent, ProcedureStep } from "@/lib/types";
+import {
+  isNotLabPage,
+  type PartialPage,
+  type PartialReagent,
+  type ProcedureStep,
+} from "@/lib/types";
 import type { VerificationSummary } from "@/lib/verify";
-import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { StatStrip } from "./StatStrip";
 import { ReagentTable } from "./ReagentTable";
 import { VerificationRail } from "./VerificationRail";
 import { ProcedureSteps } from "./ProcedureSteps";
 import { MoleculeViewer } from "./MoleculeViewer";
 import { ExportButtons } from "./ExportButtons";
+import { SourceImage } from "./SourceImage";
 
 export function Dashboard({
+  pageId,
   page,
   reagents,
   steps,
@@ -22,6 +28,7 @@ export function Dashboard({
   data,
   reviewPhoto,
 }: {
+  pageId: string;
   page: PartialPage["page"];
   reagents: PartialReagent[];
   steps: ProcedureStep[];
@@ -32,20 +39,13 @@ export function Dashboard({
   data: PartialPage | undefined;
   reviewPhoto: string | null;
 }) {
-  const mwChecks = useMwChecks(reagents);
+  // Only the three panels that carry state from one page to the next are
+  // keyed. Keying the whole dashboard tore down the table, the stat strip and
+  // the source panel on every switch between reports, which is what made the
+  // rows look like they were arriving all over again.
+  const mwChecks = useMwChecks(reagents, pageId);
 
-  const noContent =
-    reagents.length === 0 &&
-    steps.length === 0 &&
-    !page?.title &&
-    !page?.sample_id &&
-    !page?.date &&
-    !page?.aim;
-  const notLabPage =
-    !streaming &&
-    data != null &&
-    (data.looks_like_lab_page === false ||
-      (noContent && data.looks_like_lab_page !== true));
+  const notLabPage = !streaming && data != null && isNotLabPage(data);
 
   if (notLabPage) {
     return (
@@ -55,22 +55,14 @@ export function Dashboard({
           handwritten page with a reagent table and numbered steps.
         </p>
         {photo && (
-          <Panel>
-            <PanelHeader title="Source" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photo}
-              alt="Uploaded image"
-              className="max-h-96 w-full rounded border border-border object-contain"
-            />
-          </Panel>
+          <SourceImage photo={photo} archived={reviewPhoto == null} />
         )}
       </div>
     );
   }
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className={`mt-4 space-y-3 ${streaming ? "animate-rows" : ""}`}>
       <div className="row-in flex items-start justify-between gap-4">
         <div className="min-w-0">
           {page?.title && (
@@ -108,6 +100,7 @@ export function Dashboard({
           />
         </div>
         <VerificationRail
+          pageId={pageId}
           reagents={reagents}
           summary={summary}
           mwChecks={mwChecks}
@@ -119,23 +112,8 @@ export function Dashboard({
 
       <div className="grid gap-3 lg:grid-cols-3">
         <ProcedureSteps steps={steps} streaming={streaming} />
-        <MoleculeViewer names={moleculeNames} />
-        <Panel className="h-full">
-          <PanelHeader title="Source" />
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={photo}
-              alt="Uploaded notebook page"
-              className="max-h-96 w-full rounded border border-border object-contain"
-            />
-          ) : (
-            <p className="text-xs text-muted">
-              Saved sessions keep only a thumbnail-sized copy of the photo, and
-              only in your browser.
-            </p>
-          )}
-        </Panel>
+        <MoleculeViewer key={pageId} names={moleculeNames} />
+        <SourceImage photo={photo} archived={reviewPhoto == null} />
       </div>
     </div>
   );

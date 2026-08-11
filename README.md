@@ -7,6 +7,7 @@ Point a camera at a handwritten lab notebook page and get a dashboard that check
 ## What you can do with it
 
 - Digitize a prep sheet from a phone photo in well under a minute, watching the table build row by row
+- Drop a stack of pages, or a folder of photos, and let them run through a queue two at a time, with each finished page landing in the sidebar as its own session
 - Catch transcription errors and on-page arithmetic slips: every row recomputes mass = mmol × MW and flags cells where the written and computed values disagree
 - Catch wrong molecular weights: each written MW is compared against PubChem, with hydrate corrections applied the way a chemist would apply them
 - Ask for a second read: an independent pass re-reads the page from scratch and reports only where the two readings disagree, like a witness countersigning an entry
@@ -44,11 +45,13 @@ cp .env.example .env.local   # add your ANTHROPIC_API_KEY
 npm run dev
 ```
 
-Drop a photo of a prep sheet on the page. JPG or PNG, up to 4MB.
+Drop one or more photos of prep sheets on the page, or pick a folder of them, then start the run. JPEG, PNG or WebP, which is what the vision API accepts. A photo larger than 4MB is resized in the browser before it is sent rather than turned away, so a picture straight off a phone is fine. HEIC is not supported and is reported as such, so export or convert those first. One batch is capped at 3 pages by default, which matches the hosted demo. Set `NEXT_PUBLIC_BATCH_LIMIT=0` in `.env.local` for no cap once you are running on your own key. Pages extract two at a time either way.
 
 ## How it works
 
 One streaming call feeds everything. The route handler at `app/api/extract/route.ts` sends the image to the model with a Zod schema, and partial JSON streams back to the client. The reagent table mounts rows as they parse, the verification pass runs client-side per completed row, and the molecule viewer starts resolving reagent names against PubChem the moment the first name lands. Nothing waits for anything else.
+
+A batch is the same call per page, run through a small client-side queue at two pages at a time so the hourly limit is not spent in one burst. Each page saves itself as a session the moment it finishes, so the sidebar fills up during the run and can be sorted to float flagged pages to the top.
 
 The provider sits behind one env var. By default extraction runs on Anthropic's hosted API; set `EXTRACTION_BASE_URL` to any OpenAI-compatible server and the same code runs a local vision model instead.
 

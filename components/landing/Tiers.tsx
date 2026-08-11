@@ -5,7 +5,7 @@ const TIERS = [
     name: "Demo",
     summary: "Try it in a browser, no setup.",
     points: [
-      "One page at a time",
+      "Up to 3 pages at a time",
       "All three verification passes",
       "JSON and CSV export",
       "History kept in your browser only",
@@ -19,6 +19,7 @@ const TIERS = [
     name: "Self-hosted",
     summary: "Your machine, your key, your data.",
     points: [
+      "Unlimited pages and batch sizes",
       "No shared key and no shared rate limit",
       "Local vision model option, nothing leaves your network",
       "All three verification passes",

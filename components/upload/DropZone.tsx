@@ -1,94 +1,265 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ACCEPT_ATTR,
+  BATCH_LIMIT,
+  fileProblem,
+  filesFromDrop,
+  looksLikeImage,
+  problemText,
+  willResize,
+  type FileProblem,
+} from "@/lib/files";
 
-const MAX_BYTES = 4 * 1024 * 1024;
+interface Staged {
+  id: string;
+  file: File;
+  url: string;
+  problem: FileProblem | null;
+}
+
+// react does not know these, and they are the only way to pick a folder
+const FOLDER_ATTRS = {
+  webkitdirectory: "",
+  directory: "",
+} as unknown as React.InputHTMLAttributes<HTMLInputElement>;
+
+function keyOf(file: File): string {
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
 
 export function DropZone({
-  onImage,
+  onStart,
+  busy,
   compact,
-  disabled,
 }: {
-  onImage: (dataUrl: string) => void;
+  onStart: (files: File[]) => void;
+  busy: boolean;
   compact: boolean;
-  disabled?: boolean;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
+  const [staged, setStaged] = useState<Staged[]>([]);
   const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const handleFile = useCallback(
-    (file: File | undefined) => {
-      if (!file) return;
-      if (!file.type.startsWith("image/")) {
-        setError("Drop an image file.");
-        return;
-      }
-      if (file.size > MAX_BYTES) {
-        setError("Image is over the 4MB limit. Resize and retry.");
-        return;
-      }
-      setError(null);
-      const reader = new FileReader();
-      reader.onload = () => onImage(reader.result as string);
-      reader.readAsDataURL(file);
-    },
-    [onImage]
+  // preview URLs are handed back on unmount, so the ref tracks whatever the
+  // last render staged
+  const stagedRef = useRef(staged);
+  useEffect(() => {
+    stagedRef.current = staged;
+  }, [staged]);
+  useEffect(
+    () => () => stagedRef.current.forEach((s) => URL.revokeObjectURL(s.url)),
+    []
   );
+
+  // Files picked from a folder drop anything that is not an image at all,
+  // because listing every .DS_Store as a rejection would bury the pages the
+  // user meant. An unsupported image format is kept either way, so a folder of
+  // phone photos says what is wrong instead of coming up empty.
+  const add = useCallback((incoming: File[], fromFolder: boolean) => {
+    const usable = fromFolder ? incoming.filter(looksLikeImage) : incoming;
+    if (usable.length === 0) return;
+    setStaged((prev) => {
+      const seen = new Set(prev.map((s) => keyOf(s.file)));
+      const next = [...prev];
+      for (const file of usable) {
+        if (seen.has(keyOf(file))) continue;
+        seen.add(keyOf(file));
+        next.push({
+          id: crypto.randomUUID(),
+          file,
+          url: URL.createObjectURL(file),
+          problem: fileProblem(file),
+        });
+      }
+      return next;
+    });
+  }, []);
+
+  const remove = useCallback((id: string) => {
+    setStaged((prev) => {
+      const target = prev.find((s) => s.id === id);
+      if (target) URL.revokeObjectURL(target.url);
+      return prev.filter((s) => s.id !== id);
+    });
+  }, []);
+
+  const clear = useCallback(() => {
+    setStaged((prev) => {
+      prev.forEach((s) => URL.revokeObjectURL(s.url));
+      return [];
+    });
+  }, []);
+
+  const valid = staged.filter((s) => s.problem == null);
+  const limit = BATCH_LIMIT > 0 ? BATCH_LIMIT : valid.length;
+  const runnable = valid.slice(0, limit);
+  const runnableIds = new Set(runnable.map((s) => s.id));
+
+  const open = () => !busy && fileRef.current?.click();
+  const showList = staged.length > 0;
+  const tight = compact || showList;
 
   return (
     <div>
       <div
         role="button"
         tabIndex={0}
-        onClick={() => !disabled && inputRef.current?.click()}
+        onClick={open}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !disabled) inputRef.current?.click();
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open();
+          }
         }}
         onDragOver={(e) => {
           e.preventDefault();
-          if (!disabled) setDragging(true);
+          if (!busy) setDragging(true);
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          if (!disabled) handleFile(e.dataTransfer.files[0]);
+          if (busy) return;
+          filesFromDrop(e.dataTransfer).then(({ files, fromFolder }) =>
+            add(files, fromFolder)
+          );
         }}
         className={`cursor-pointer rounded-xl border transition-colors ${
           dragging
             ? "border-accent bg-accent-soft"
             : "border-border bg-card hover:border-accent/50"
-        } ${disabled ? "pointer-events-none opacity-60" : ""} ${
-          compact
+        } ${busy ? "pointer-events-none opacity-60" : ""} ${
+          tight
             ? "flex items-center gap-3 px-4 py-2.5"
             : "flex flex-col items-center gap-2 px-6 py-14"
         }`}
       >
-        {compact ? (
-          <>
-            <span className="text-sm text-muted">
-              Drop another page or click to replace
-            </span>
-          </>
+        {tight ? (
+          <span className="text-sm text-muted">
+            Drop more pages or click to add
+          </span>
         ) : (
           <>
             <span className="text-base font-medium">
-              Drop a notebook page photo
+              Drop notebook page photos
             </span>
             <span className="text-sm text-muted">
-              or click to choose. JPG or PNG, up to 4MB
+              or click to choose. JPEG, PNG or WebP
+              {BATCH_LIMIT > 0 ? `, ${BATCH_LIMIT} at a time` : ""}. Large
+              photos are resized before they are sent
             </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                folderRef.current?.click();
+              }}
+              className="mt-1 text-[13px] text-accent underline underline-offset-2"
+            >
+              or pick a folder of photos
+            </button>
           </>
         )}
       </div>
-      {error && <p className="mt-2 text-sm text-accent">{error}</p>}
+
+      {showList && (
+        <div className="mt-3 rounded-xl border border-border bg-card p-3">
+          <ul className="flex max-h-64 flex-wrap gap-2 overflow-y-auto">
+            {staged.map((s) => {
+              const over = s.problem == null && !runnableIds.has(s.id);
+              const blocked = s.problem != null || over;
+              const note = s.problem
+                ? problemText(s.problem)
+                : over
+                  ? "Over the demo limit"
+                  : willResize(s.file)
+                    ? "Will be resized"
+                    : null;
+              return (
+                <li key={s.id} className="group relative w-24">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={s.url}
+                    alt=""
+                    className={`h-20 w-24 rounded-lg border object-cover ${
+                      blocked ? "border-accent/40 opacity-50" : "border-border"
+                    }`}
+                  />
+                  <button
+                    onClick={() => remove(s.id)}
+                    aria-label={`Remove ${s.file.name}`}
+                    className="absolute right-1 top-1 hidden rounded bg-card/90 px-1 text-xs text-muted hover:text-accent group-hover:block"
+                  >
+                    ×
+                  </button>
+                  <span className="mt-1 block truncate text-[11px] text-muted">
+                    {s.file.name}
+                  </span>
+                  {note && (
+                    <span
+                      className={`block text-[11px] ${
+                        blocked ? "text-accent" : "text-muted"
+                      }`}
+                    >
+                      {note}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-3 flex items-center gap-3 border-t border-border pt-3">
+            <button
+              onClick={() => {
+                onStart(runnable.map((s) => s.file));
+                clear();
+              }}
+              disabled={busy || runnable.length === 0}
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              Analyze {runnable.length}{" "}
+              {runnable.length === 1 ? "page" : "pages"}
+            </button>
+            <button
+              onClick={clear}
+              disabled={busy}
+              className="text-[13px] text-muted transition-colors hover:text-accent disabled:opacity-40"
+            >
+              Clear
+            </button>
+            {staged.length > runnable.length && (
+              <span className="text-[13px] text-muted">
+                {staged.length - runnable.length} skipped
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       <input
-        ref={inputRef}
+        ref={fileRef}
         type="file"
-        accept="image/*"
+        accept={ACCEPT_ATTR}
+        multiple
         className="hidden"
-        onChange={(e) => handleFile(e.target.files?.[0] ?? undefined)}
+        onChange={(e) => {
+          add(Array.from(e.target.files ?? []), false);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={folderRef}
+        type="file"
+        {...FOLDER_ATTRS}
+        className="hidden"
+        onChange={(e) => {
+          add(Array.from(e.target.files ?? []), true);
+          e.target.value = "";
+        }}
       />
     </div>
   );
