@@ -15,18 +15,29 @@ export function isAcceptedType(type: string): boolean {
   return (ACCEPTED_TYPES as readonly string[]).includes(type);
 }
 
-// The cap the outgoing request has to respect, mirrored in lib/request.ts.
-// A photo over this is resized rather than rejected, see prepareImage.
-export const MAX_BYTES = 4 * 1024 * 1024;
+// The budget is on the encoded data URL, not on the file, because that is what
+// actually travels. A serverless request body over 4.5MB is rejected by the
+// host with its own 413 before the route ever runs, and base64 inflates bytes
+// by 4/3, so budgeting on file size lets a photo through the client that the
+// platform then refuses. Localhost has no such limit, which is exactly why
+// that failure only ever appears in production. This number leaves room for
+// the JSON wrapper and for the ceiling to be a little under the documented one.
+export const MAX_DATA_URL_CHARS = 4 * 1024 * 1024;
 
-// The largest file worth handing to the browser's decoder. Well above the
-// request cap, since anything between the two gets resized down to fit.
+// base64 is 4 characters per 3 bytes, plus the "data:image/jpeg;base64," head
+function encodedLength(bytes: number): number {
+  return Math.ceil(bytes / 3) * 4 + 64;
+}
+
+// The largest file worth handing to the browser's decoder. Far above the
+// request budget, since everything past it gets resized down to fit.
 export const MAX_INPUT_BYTES = 30 * 1024 * 1024;
 const MAX_INPUT_MB = Math.round(MAX_INPUT_BYTES / (1024 * 1024));
 
 // Every path that turns a file away says the limit, because "could not read
-// this file" leaves the person with nothing to act on.
-export const LIMITS_HINT = `JPEG, PNG or WebP, up to ${MAX_INPUT_MB}MB. Anything over 4MB is resized before it is sent.`;
+// this file" leaves the person with nothing to act on. No byte figure for the
+// upload itself: resizing means size is no longer the thing that stops you.
+export const LIMITS_HINT = `JPEG, PNG or WebP, up to ${MAX_INPUT_MB}MB. Large photos are resized before they are sent.`;
 
 // The API downscales beyond this anyway, so there is nothing to gain by
 // sending more pixels than it will look at.
@@ -69,7 +80,9 @@ export function problemText(problem: FileProblem): string {
 // true for files that will be resized before they are sent, so the drop zone
 // can say so rather than letting it look like nothing happened
 export function willResize(file: File): boolean {
-  return fileProblem(file) == null && file.size > MAX_BYTES;
+  return (
+    fileProblem(file) == null && encodedLength(file.size) > MAX_DATA_URL_CHARS
+  );
 }
 
 export function readAsDataUrl(file: File): Promise<string> {
@@ -81,12 +94,16 @@ export function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
-// A phone photo is regularly larger than the request cap, so an oversized page
-// is resized instead of turned away. Files already under the cap are sent
+// A phone photo regularly encodes past the budget, so an oversized page is
+// resized instead of turned away. Anything that already fits is sent
 // untouched: re-encoding a good photo only costs legibility, and handwriting
-// is the one thing on the page that has to survive.
+// is the one thing on the page that has to survive. The decision is made from
+// file.size rather than by encoding first, so a 25MB file never has to become
+// a 34MB string just to be measured.
 export async function prepareImage(file: File): Promise<string> {
-  if (file.size <= MAX_BYTES) return readAsDataUrl(file);
+  if (encodedLength(file.size) <= MAX_DATA_URL_CHARS) {
+    return readAsDataUrl(file);
+  }
 
   const decoded = await decodeImage(file);
   try {
@@ -103,8 +120,8 @@ export async function prepareImage(file: File): Promise<string> {
 
     for (const quality of QUALITY_STEPS) {
       const url = canvas.toDataURL("image/jpeg", quality);
-      // base64 inflates the raw bytes by ~4/3, the same allowance the route makes
-      if (url.length <= MAX_BYTES * 1.4) return url;
+      // the exact length the route checks, so the two cannot disagree
+      if (url.length <= MAX_DATA_URL_CHARS) return url;
     }
     throw new Error(`${file.name} is still too large after resizing.`);
   } finally {
