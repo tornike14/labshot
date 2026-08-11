@@ -44,13 +44,18 @@ export default function Landing() {
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6">
         <section className="py-14 sm:py-20">
-          <h1 className="max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+          <span className="inline-block rounded border border-accent/40 bg-accent-soft px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-accent">
+            New · batch upload
+          </span>
+          <h1 className="mt-4 max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
             Handwritten lab pages, digitized and checked against themselves.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">
-            Drop a photo of a prep sheet. The reagent table transcribes itself,
-            then the numbers get verified three independent ways. You review
-            the cells that disagree instead of all forty.
+            Drop a photo of a prep sheet, or a folder of them. Each reagent
+            table transcribes itself, then the numbers get verified three
+            independent ways. You review the cells that disagree instead of all
+            forty. Finished pages stack up in a sidebar you can sort so the
+            flagged ones come first.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
