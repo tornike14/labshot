@@ -5,14 +5,15 @@ import { Panel, PanelHeader } from "@/components/ui/Panel";
 
 // The panel version of the photo is too small to read a reagent table in, and
 // checking a flagged cell against the page is the whole point, so the image
-// opens full size. Saved sessions only kept a thumbnail, which is said plainly
-// rather than left for the reader to discover by squinting.
+// opens full size. A page opened from the sidebar shows the archived copy,
+// which is smaller than the original and says so rather than leaving the
+// reader to wonder why it is soft.
 export function SourceImage({
   photo,
-  thumbnailOnly,
+  archived,
 }: {
   photo: string | null;
-  thumbnailOnly: boolean;
+  archived: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -33,7 +34,9 @@ export function SourceImage({
     <Panel className="h-full">
       <PanelHeader
         title="Source"
-        meta={photo ? (thumbnailOnly ? "thumbnail" : "click to enlarge") : undefined}
+        meta={
+          photo ? (archived ? "saved copy" : "click to enlarge") : undefined
+        }
       />
       {photo ? (
         <button
@@ -65,8 +68,8 @@ export function SourceImage({
         >
           <div className="flex w-full max-w-5xl shrink-0 items-center justify-between gap-4">
             <span className="text-xs text-white/80">
-              {thumbnailOnly
-                ? "This page was saved from an earlier run, so only a thumbnail is stored. Re-run the page for a full-size copy."
+              {archived
+                ? "Saved pages keep a reduced copy of the photo, so this is softer than the original. Re-run the page to read it at full size."
                 : "Click anywhere or press Escape to close"}
             </span>
             <button

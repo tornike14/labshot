@@ -120,7 +120,7 @@ export default function Home() {
 
           {started && (
             <Dashboard
-              key={viewing?.id ?? current?.id ?? "live"}
+              pageId={viewing?.id ?? current?.id ?? "live"}
               page={data?.page}
               reagents={reagents}
               steps={steps}

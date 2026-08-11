@@ -77,6 +77,7 @@ function MwLine({ check }: { check: MwCheck }) {
 }
 
 export function VerificationRail({
+  pageId,
   reagents,
   summary,
   mwChecks,
@@ -84,6 +85,7 @@ export function VerificationRail({
   extraction,
   extracting,
 }: {
+  pageId: string;
   reagents: PartialReagent[];
   summary: VerificationSummary;
   mwChecks: MwCheck[];
@@ -100,7 +102,9 @@ export function VerificationRail({
         meta={summary.checked > 0 ? `${summary.checked} run` : undefined}
       />
 
+      {/* keyed so one page's findings never carry over to the next */}
       <SecondRead
+        key={pageId}
         photo={reviewPhoto}
         extraction={extraction}
         extracting={extracting}

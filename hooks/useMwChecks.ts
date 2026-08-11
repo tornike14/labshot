@@ -78,30 +78,50 @@ async function checkReagent(r: PartialReagent): Promise<MwCheck | null> {
   };
 }
 
-export function useMwChecks(reagents: PartialReagent[]): MwCheck[] {
-  const [checks, setChecks] = useState<MwCheck[]>([]);
-  const known = useRef(new Set<string>());
+const NO_CHECKS: MwCheck[] = [];
+
+// Results are stamped with the page they belong to and the looked-up names are
+// tracked per page, so switching reports simply stops matching and returns
+// nothing rather than needing a reset. This used to be handled by remounting
+// the whole dashboard, which rebuilt every panel on each switch.
+export function useMwChecks(
+  reagents: PartialReagent[],
+  pageId: string
+): MwCheck[] {
+  const [done, setDone] = useState<{ pageId: string; checks: MwCheck[] }>({
+    pageId,
+    checks: [],
+  });
+  const seen = useRef(new Map<string, Set<string>>());
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      let known = seen.current.get(pageId);
+      if (!known) {
+        known = new Set<string>();
+        seen.current.set(pageId, known);
+      }
+
       const pending = reagents.filter(
-        (r) => r.name && r.mw != null && !known.current.has(r.name)
+        (r) => r.name && r.mw != null && !known.has(r.name)
       );
       if (pending.length === 0) return;
-      pending.forEach((r) => known.current.add(r.name as string));
+      pending.forEach((r) => known.add(r.name as string));
 
       pending.forEach(async (r) => {
         const check = await checkReagent(r);
-        if (check) {
-          setChecks((prev) => [
-            ...prev.filter((c) => c.name !== check.name),
-            check,
-          ]);
-        }
+        if (!check) return;
+        setDone((prev) => {
+          const base = prev.pageId === pageId ? prev.checks : [];
+          return {
+            pageId,
+            checks: [...base.filter((c) => c.name !== check.name), check],
+          };
+        });
       });
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [reagents]);
+  }, [reagents, pageId]);
 
-  return checks;
+  return done.pageId === pageId ? done.checks : NO_CHECKS;
 }

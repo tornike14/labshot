@@ -17,6 +17,7 @@ import { ExportButtons } from "./ExportButtons";
 import { SourceImage } from "./SourceImage";
 
 export function Dashboard({
+  pageId,
   page,
   reagents,
   steps,
@@ -27,6 +28,7 @@ export function Dashboard({
   data,
   reviewPhoto,
 }: {
+  pageId: string;
   page: PartialPage["page"];
   reagents: PartialReagent[];
   steps: ProcedureStep[];
@@ -37,7 +39,11 @@ export function Dashboard({
   data: PartialPage | undefined;
   reviewPhoto: string | null;
 }) {
-  const mwChecks = useMwChecks(reagents);
+  // Only the three panels that carry state from one page to the next are
+  // keyed. Keying the whole dashboard tore down the table, the stat strip and
+  // the source panel on every switch between reports, which is what made the
+  // rows look like they were arriving all over again.
+  const mwChecks = useMwChecks(reagents, pageId);
 
   const notLabPage = !streaming && data != null && isNotLabPage(data);
 
@@ -49,7 +55,7 @@ export function Dashboard({
           handwritten page with a reagent table and numbered steps.
         </p>
         {photo && (
-          <SourceImage photo={photo} thumbnailOnly={reviewPhoto == null} />
+          <SourceImage photo={photo} archived={reviewPhoto == null} />
         )}
       </div>
     );
@@ -94,6 +100,7 @@ export function Dashboard({
           />
         </div>
         <VerificationRail
+          pageId={pageId}
           reagents={reagents}
           summary={summary}
           mwChecks={mwChecks}
@@ -105,8 +112,8 @@ export function Dashboard({
 
       <div className="grid gap-3 lg:grid-cols-3">
         <ProcedureSteps steps={steps} streaming={streaming} />
-        <MoleculeViewer names={moleculeNames} />
-        <SourceImage photo={photo} thumbnailOnly={reviewPhoto == null} />
+        <MoleculeViewer key={pageId} names={moleculeNames} />
+        <SourceImage photo={photo} archived={reviewPhoto == null} />
       </div>
     </div>
   );
