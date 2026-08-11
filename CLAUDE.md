@@ -34,7 +34,8 @@ Digitizes handwritten lab notebook pages into a live dashboard. The differentiat
 ## Guardrails
 
 - Extraction prompt transcribes as written and never silently corrects; ambiguous digits go to `low_confidence`.
-- Key-abuse guards on the route: 4MB image cap, maxOutputTokens cap, in-memory per-IP throttle (5/hour).
+- Key-abuse guards on the route: encoded-size cap, maxOutputTokens cap, in-memory per-IP throttle (5/hour).
+- Upload size is budgeted on the encoded data URL (`MAX_DATA_URL_CHARS` in `lib/files.ts`), never on `file.size`. A serverless request body over 4.5MB is rejected by the host with its own 413 before the route runs, and base64 inflates bytes by 4/3, so a file-size budget lets the client send what the platform then refuses. Localhost has no body limit, so this failure only ever shows up in production. `prepareImage` and `lib/request.ts` share the one constant.
 - Accepted formats are JPEG, PNG and WebP, listed once in `lib/files.ts` and enforced on both sides. The API also takes GIF, deliberately left out. An unsupported format comes back from the API as an empty stream, which is indistinguishable from a page that was not a lab page, so it has to be caught before the call. Oversized photos are resized client-side rather than rejected.
 
 ## Agent files

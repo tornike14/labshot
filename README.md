@@ -45,7 +45,7 @@ cp .env.example .env.local   # add your ANTHROPIC_API_KEY
 npm run dev
 ```
 
-Drop one or more photos of prep sheets on the page, or pick a folder of them, then start the run. JPEG, PNG or WebP, which is what the vision API accepts. A photo larger than 4MB is resized in the browser before it is sent rather than turned away, so a picture straight off a phone is fine. HEIC is not supported and is reported as such, so export or convert those first. One batch is capped at 3 pages by default, which matches the hosted demo. Set `NEXT_PUBLIC_BATCH_LIMIT=0` in `.env.local` for no cap once you are running on your own key. Pages extract two at a time either way.
+Drop one or more photos of prep sheets on the page, or pick a folder of them, then start the run. JPEG, PNG or WebP, which is what the vision API accepts. A photo too large to send is resized in the browser first rather than turned away, so a picture straight off a phone is fine. HEIC is not supported and is reported as such, so export or convert those first. One batch is capped at 3 pages by default, which matches the hosted demo. Set `NEXT_PUBLIC_BATCH_LIMIT=0` in `.env.local` for no cap once you are running on your own key. Pages extract two at a time either way.
 
 ## How it works
 

@@ -1,4 +1,4 @@
-import { ACCEPTED_TYPES, MAX_BYTES as MAX_IMAGE_BYTES } from "./files";
+import { ACCEPTED_TYPES, MAX_DATA_URL_CHARS } from "./files";
 import { allowRequest } from "./ratelimit";
 
 // the model rejects anything outside this list, so the route does too rather
@@ -23,9 +23,10 @@ export function rejectBadRequest(
       status: 400,
     });
   }
-  // 1.4x because base64 inflates the raw bytes by ~4/3
-  if (image.length > MAX_IMAGE_BYTES * 1.4) {
-    return new Response("Image too large (4MB max).", { status: 413 });
+  // Same budget the client encodes against. Reaching this means the request
+  // did not come from the app, since prepareImage resizes until it fits.
+  if (image.length > MAX_DATA_URL_CHARS) {
+    return new Response("Image too large after encoding.", { status: 413 });
   }
   return null;
 }
