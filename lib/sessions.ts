@@ -16,7 +16,14 @@ export interface SavedSession {
 
 const STORAGE_KEY = "labshot.sessions";
 const MAX_SESSIONS = 20;
-const THUMBNAIL_EDGE = 320;
+
+// The archived copy is what a saved page is reviewed against, so it has to
+// stay readable rather than just recognisable. At this edge a page costs
+// roughly 120KB, so a full history of 20 sits near 2.5MB and leaves room
+// under the usual 5MB localStorage budget. persist() still drops the oldest
+// if a browser disagrees.
+const ARCHIVE_EDGE = 1400;
+const ARCHIVE_QUALITY = 0.72;
 
 export function loadSessions(): SavedSession[] {
   if (typeof window === "undefined") return [];
@@ -97,14 +104,14 @@ function makeThumbnail(dataUrl: string): Promise<string | undefined> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(THUMBNAIL_EDGE / Math.max(img.width, img.height), 1);
+      const scale = Math.min(ARCHIVE_EDGE / Math.max(img.width, img.height), 1);
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
       const ctx = canvas.getContext("2d");
       if (!ctx) return resolve(undefined);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL("image/jpeg", 0.7));
+      resolve(canvas.toDataURL("image/jpeg", ARCHIVE_QUALITY));
     };
     img.onerror = () => resolve(undefined);
     img.src = dataUrl;
