@@ -97,9 +97,15 @@ export function VerificationRail({
 
   return (
     <Panel className="h-full">
+      {/* "4 run" over a five row table reads as a miscount, so the header says
+          what the arithmetic pass actually covered */}
       <PanelHeader
         title="Checks"
-        meta={summary.checked > 0 ? `${summary.checked} run` : undefined}
+        meta={
+          summary.checked > 0
+            ? `${summary.checked} of ${reagents.length} rows`
+            : undefined
+        }
       />
 
       {/* keyed so one page's findings never carry over to the next */}
@@ -151,6 +157,17 @@ export function VerificationRail({
             </li>
           ))}
         </ul>
+      )}
+
+      {/* a solvent has no mmol, so there is nothing to compute for it. Saying
+          so beats leaving the reader to wonder why the counts disagree. */}
+      {summary.checked > 0 && summary.checked < reagents.length && (
+        <p className="mt-2 text-xs leading-relaxed text-muted">
+          {reagents.length - summary.checked} row
+          {reagents.length - summary.checked === 1 ? " has" : "s have"} no mmol
+          to work from, which is normal for a solvent. Nothing to compute there,
+          so nothing is claimed.
+        </p>
       )}
 
       {mwChecks.length > 0 && (
