@@ -159,14 +159,15 @@ export function VerificationRail({
         </ul>
       )}
 
-      {/* a solvent has no mmol, so there is nothing to compute for it. Saying
-          so beats leaving the reader to wonder why the counts disagree. */}
+      {/* the mass check needs mmol, MW and mass together, and a row can lack
+          any of them. Saying so beats leaving the reader to wonder why the
+          two counts disagree. */}
       {summary.checked > 0 && summary.checked < reagents.length && (
         <p className="mt-2 text-xs leading-relaxed text-muted">
           {reagents.length - summary.checked} row
-          {reagents.length - summary.checked === 1 ? " has" : "s have"} no mmol
-          to work from, which is normal for a solvent. Nothing to compute there,
-          so nothing is claimed.
+          {reagents.length - summary.checked === 1 ? " is" : "s are"} missing a
+          value the mass check needs, usually a solvent with no mmol. Nothing to
+          compute there, so nothing is claimed.
         </p>
       )}
 

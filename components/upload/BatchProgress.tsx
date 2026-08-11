@@ -77,7 +77,11 @@ export function BatchProgress({
               <span className="shrink-0 uppercase tracking-wider opacity-70">
                 {item.status === "done" && item.flagCount > 0
                   ? `${item.flagCount} flag`
-                  : LABEL[item.status]}
+                  : item.status === "queued" && !running
+                    ? // a rate-limit stop leaves items behind; once the run is
+                      // over "queued" would wrongly promise they still might go
+                      "not run"
+                    : LABEL[item.status]}
               </span>
             </li>
           ))}

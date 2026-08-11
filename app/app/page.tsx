@@ -110,12 +110,24 @@ export default function Home() {
               )}
             </>
           ) : (
-            <button
-              onClick={() => setViewing(null)}
-              className="rounded-lg border border-border bg-card px-3 py-2 text-[13px] text-muted transition-colors hover:border-accent/50"
-            >
-              ← Back to live extraction
-            </button>
+            <>
+              <button
+                onClick={() => setViewing(null)}
+                className="rounded-lg border border-border bg-card px-3 py-2 text-[13px] text-muted transition-colors hover:border-accent/50"
+              >
+                ← Back to live extraction
+              </button>
+              {/* reviewing a finished page mid-run must not hide the run;
+                  the strip stays so progress and Stop remain in reach */}
+              {batch.running && (
+                <BatchProgress
+                  items={batch.items}
+                  counts={batch.counts}
+                  running={batch.running}
+                  onCancel={batch.cancel}
+                />
+              )}
+            </>
           )}
 
           {started && (
