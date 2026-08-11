@@ -80,18 +80,17 @@ async function checkReagent(r: PartialReagent): Promise<MwCheck | null> {
 
 const NO_CHECKS: MwCheck[] = [];
 
-// Results are stamped with the page they belong to and the looked-up names are
-// tracked per page, so switching reports simply stops matching and returns
-// nothing rather than needing a reset. This used to be handled by remounting
-// the whole dashboard, which rebuilt every panel on each switch.
+// Results and looked-up names are both held per page, so switching reports
+// shows each page its own checks and coming back to one still has them.
+// Keeping only the current page's results would empty the panel on return,
+// because the names are already marked as looked up and never fetch again.
+// This used to be handled by remounting the whole dashboard, which rebuilt
+// every panel on each switch.
 export function useMwChecks(
   reagents: PartialReagent[],
   pageId: string
 ): MwCheck[] {
-  const [done, setDone] = useState<{ pageId: string; checks: MwCheck[] }>({
-    pageId,
-    checks: [],
-  });
+  const [byPage, setByPage] = useState<Record<string, MwCheck[]>>({});
   const seen = useRef(new Map<string, Set<string>>());
 
   useEffect(() => {
@@ -111,17 +110,17 @@ export function useMwChecks(
       pending.forEach(async (r) => {
         const check = await checkReagent(r);
         if (!check) return;
-        setDone((prev) => {
-          const base = prev.pageId === pageId ? prev.checks : [];
-          return {
-            pageId,
-            checks: [...base.filter((c) => c.name !== check.name), check],
-          };
-        });
+        setByPage((prev) => ({
+          ...prev,
+          [pageId]: [
+            ...(prev[pageId] ?? []).filter((c) => c.name !== check.name),
+            check,
+          ],
+        }));
       });
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [reagents, pageId]);
 
-  return done.pageId === pageId ? done.checks : NO_CHECKS;
+  return byPage[pageId] ?? NO_CHECKS;
 }
