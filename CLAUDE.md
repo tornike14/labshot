@@ -6,7 +6,8 @@ Digitizes handwritten lab notebook pages into a live dashboard. The differentiat
 
 - Next.js (App Router) + TypeScript + Tailwind, single Vercel deploy
 - Vercel AI SDK: `streamObject` + Zod schema on `/api/extract`. Partial objects stream in, rows mount as they arrive.
-- Extraction is driven from `lib/extractStream.ts`, plain `fetch` plus the SDK's own `parsePartialJson`, because `useObject` only tracks one stream and batch needs several. `useObject` still drives the single second-read stream in `SecondRead.tsx`. Do not reintroduce it for extraction.
+- Both vision passes are driven from `lib/extractStream.ts` and `lib/reviewStream.ts`, plain `fetch` plus the SDK's own `parsePartialJson`, because `useObject` only tracks one stream and batch needs several. `useObject` is no longer used anywhere; do not reintroduce it.
+- Each pass has two destinations behind one entry point: the route with the shared key, or `api.anthropic.com` straight from the browser when the reader brought a key. Prompts and the model name live in `lib/prompts.ts` so the two cannot drift.
 - Batch upload is a client-side queue, `hooks/useBatch.ts`, 2 pages at a time. Cap per run is `NEXT_PUBLIC_BATCH_LIMIT` (default 3, 0 means no cap). Each finished page saves itself as a session, so the sidebar doubles as the review queue.
 - Zod schema lives in `lib/schema.ts`; verification (pure TS, client-side) in `lib/verify.ts`
 - 3Dmol.js for the molecule viewer, resolved by name via PubChem PUG REST
@@ -26,6 +27,14 @@ Digitizes handwritten lab notebook pages into a live dashboard. The differentiat
 ## Commits
 
 - Small, lowercase, plain imperative: `wire up streaming extraction`, `flag mass mismatches`. No scopes, no conventional-commit prefixes, no emoji, no trailers or attribution footers of any kind.
+
+## Bring your own key
+
+- A reader's key is stored by `hooks/useApiKey.ts` in their browser, session storage by default and local storage only if they tick remember. It is never sent to this app's server, and that is the whole trust argument: it is checkable in the network tab, not a promise.
+- Direct calls need the `anthropic-dangerous-direct-browser-access` header. The name describes the usual case, an app shipping its own key to its users. Here it is the reader's key in the reader's browser.
+- The CSP in `next.config.ts` limits `connect-src` to self, Anthropic and PubChem, so a compromised dependency cannot post the key anywhere else. Anything added that talks to a new host has to be added there too.
+- Never let a key reach an error string, an export or a saved session. `redactKeys` in `lib/extractStream.ts` scrubs anything matching the key shape out of messages that surface in the UI.
+- The batch cap exists only to protect the shared key, so it lifts when a reader brings their own.
 
 ## Secrets
 

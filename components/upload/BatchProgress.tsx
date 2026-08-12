@@ -27,11 +27,15 @@ export function BatchProgress({
   counts,
   running,
   onCancel,
+  hasOwnKey,
+  onUseOwnKey,
 }: {
   items: BatchItem[];
   counts: { total: number; finished: number; flagged: number; skipped: number };
   running: boolean;
   onCancel: () => void;
+  hasOwnKey: boolean;
+  onUseOwnKey: () => void;
 }) {
   const reading = items.filter((i) => i.status === "reading").length;
   const limited = items.some((i) => i.status === "limited");
@@ -88,14 +92,29 @@ export function BatchProgress({
         </ul>
       )}
 
+      {/* the moment the limit actually bites is the moment to offer the way
+          out, rather than sending the reader hunting through settings */}
       {limited && (
-        <p className="mt-2 text-xs text-muted">
-          The hourly limit on the shared key was reached
-          {notRun > 0
-            ? `, so ${notRun} ${notRun === 1 ? "page" : "pages"} did not run`
-            : ""}
-          . Self-hosting with your own key removes the limit.
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-xs text-muted">
+            The hourly limit on the shared key was reached
+            {notRun > 0
+              ? `, so ${notRun} ${notRun === 1 ? "page" : "pages"} did not run`
+              : ""}
+            .{" "}
+            {hasOwnKey
+              ? "Your key is set, so this should not recur."
+              : "Your own Anthropic key removes the limit and the batch cap."}
+          </p>
+          {!hasOwnKey && (
+            <button
+              onClick={onUseOwnKey}
+              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+            >
+              Use your own key
+            </button>
+          )}
+        </div>
       )}
 
       {failed && !limited && (

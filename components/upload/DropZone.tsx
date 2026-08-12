@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ACCEPT_ATTR,
-  BATCH_LIMIT,
   fileProblem,
   filesFromDrop,
   looksLikeImage,
@@ -33,10 +32,13 @@ export function DropZone({
   onStart,
   busy,
   compact,
+  limit,
 }: {
   onStart: (files: File[]) => void;
   busy: boolean;
   compact: boolean;
+  // 0 means no cap, which is what a reader's own key earns them
+  limit: number;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
@@ -94,8 +96,8 @@ export function DropZone({
   }, []);
 
   const valid = staged.filter((s) => s.problem == null);
-  const limit = BATCH_LIMIT > 0 ? BATCH_LIMIT : valid.length;
-  const runnable = valid.slice(0, limit);
+  const cap = limit > 0 ? limit : valid.length;
+  const runnable = valid.slice(0, cap);
   const runnableIds = new Set(runnable.map((s) => s.id));
 
   const open = () => !busy && fileRef.current?.click();
@@ -148,7 +150,7 @@ export function DropZone({
             </span>
             <span className="text-sm text-muted">
               or click to choose. JPEG, PNG or WebP
-              {BATCH_LIMIT > 0 ? `, ${BATCH_LIMIT} at a time` : ""}. Large
+              {limit > 0 ? `, ${limit} at a time` : ""}. Large
               photos are resized before they are sent
             </span>
             <button

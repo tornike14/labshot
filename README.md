@@ -14,6 +14,7 @@ Point a camera at a handwritten lab notebook page and get a dashboard that check
 - See the 3D structure of each recognized reagent, resolved by name from PubChem
 - Export the verified table as JSON or CSV with every check result attached, ready for a spreadsheet, an ELN, or a training dataset
 - Revisit past extractions from the session sidebar, stored in your browser only
+- Bring your own Anthropic key and the hourly limit and batch cap both go away. The key stays in your browser and goes straight to Anthropic, never through labshot's servers, which you can confirm in your browser's network tab
 - Run the whole thing against a local vision model when pages must not leave the building
 
 ## Where your data goes

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { maskKey } from "@/hooks/useApiKey";
 
 export type RunStatus = "idle" | "reading" | "done" | "saved";
 
@@ -8,10 +9,14 @@ export function TopBar({
   status,
   sampleId,
   date,
+  ownKey,
+  onEditKey,
 }: {
   status: RunStatus;
   sampleId?: string;
   date?: string;
+  ownKey: string | null;
+  onEditKey: () => void;
 }) {
   const reading = status === "reading";
 
@@ -31,6 +36,24 @@ export function TopBar({
           handwritten prep sheet → verified dashboard
         </span>
         <div className="ml-auto flex items-center gap-3">
+          {/* which key is paying for the next call, stated rather than hidden
+              in a settings pane nobody opens */}
+          <button
+            onClick={onEditKey}
+            title={
+              ownKey
+                ? "Your key is used, and goes straight to Anthropic"
+                : "Using the shared demo key, limited to a few runs an hour"
+            }
+            className="flex items-center gap-1.5 rounded border border-border px-2 py-0.5 font-mono text-[11px] text-muted transition-colors hover:border-accent/50 hover:text-foreground"
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                ownKey ? "bg-pass" : "bg-muted/50"
+              }`}
+            />
+            {ownKey ? `your key ${maskKey(ownKey)}` : "shared key"}
+          </button>
           {sampleId && (
             <span className="font-mono text-xs tabular-nums text-muted">
               {sampleId}

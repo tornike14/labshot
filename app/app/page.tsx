@@ -10,6 +10,9 @@ import {
 import { buildSession, type SavedSession } from "@/lib/sessions";
 import { useSessions } from "@/hooks/useSessions";
 import { useBatch } from "@/hooks/useBatch";
+import { useApiKey } from "@/hooks/useApiKey";
+import { BATCH_LIMIT } from "@/lib/files";
+import { ApiKeyDialog } from "@/components/settings/ApiKeyDialog";
 import { TopBar, type RunStatus } from "@/components/layout/TopBar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { DropZone } from "@/components/upload/DropZone";
@@ -18,7 +21,9 @@ import { Dashboard } from "@/components/dashboard/Dashboard";
 
 export default function Home() {
   const [viewing, setViewing] = useState<SavedSession | null>(null);
+  const [keyDialog, setKeyDialog] = useState(false);
   const { sessions, save, remove } = useSessions();
+  const { key: ownKey } = useApiKey();
 
   // every page that finishes becomes a session as soon as it is done, so the
   // sidebar fills up during the run and doubles as the review queue
@@ -75,6 +80,8 @@ export default function Home() {
         status={status}
         sampleId={data?.page?.sample_id}
         date={data?.page?.date}
+        ownKey={ownKey}
+        onEditKey={() => setKeyDialog(true)}
       />
 
       <div className="flex flex-1">
@@ -99,6 +106,7 @@ export default function Home() {
                 onStart={batch.start}
                 busy={batch.running}
                 compact={started}
+                limit={ownKey ? 0 : BATCH_LIMIT}
               />
               {showProgress && (
                 <BatchProgress
@@ -106,6 +114,8 @@ export default function Home() {
                   counts={batch.counts}
                   running={batch.running}
                   onCancel={batch.cancel}
+                  hasOwnKey={ownKey != null}
+                  onUseOwnKey={() => setKeyDialog(true)}
                 />
               )}
             </>
@@ -125,6 +135,8 @@ export default function Home() {
                   counts={batch.counts}
                   running={batch.running}
                   onCancel={batch.cancel}
+                  hasOwnKey={ownKey != null}
+                  onUseOwnKey={() => setKeyDialog(true)}
                 />
               )}
             </>
@@ -146,6 +158,8 @@ export default function Home() {
           )}
         </main>
       </div>
+
+      {keyDialog && <ApiKeyDialog onClose={() => setKeyDialog(false)} />}
 
       <footer className="border-t border-border">
         <div className="px-4 py-3 text-xs text-muted sm:px-6">

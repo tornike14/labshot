@@ -23,7 +23,7 @@ const TIERS: Tier[] = [
       { text: "All three verification passes" },
       { text: "JSON and CSV export" },
       { text: "History kept in your browser only" },
-      { text: "A few runs per hour on a shared key" },
+      { text: "A few runs per hour, or bring your own key for none", badge: "New" },
     ],
     caveat:
       "Extraction runs through Anthropic's API, so keep sensitive pages off it.",

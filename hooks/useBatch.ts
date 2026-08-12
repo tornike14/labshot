@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { extractPage, ExtractionError } from "@/lib/extractStream";
+import { useApiKey } from "./useApiKey";
 import { LIMITS_HINT, prepareImage } from "@/lib/files";
 import { isNotLabPage, presentReagents, type PartialPage } from "@/lib/types";
 import { verifyReagents } from "@/lib/verify";
@@ -75,11 +76,19 @@ export function useBatch(
   const [items, setItems] = useState<BatchItem[]>([]);
   const [running, setRunning] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  // held in a ref so a new callback identity does not rebuild the queue runner
+  // held in refs so a new identity does not rebuild the queue runner
   const doneRef = useRef(onPageDone);
   useEffect(() => {
     doneRef.current = onPageDone;
   }, [onPageDone]);
+
+  // read at the moment each page is sent, so swapping the key mid-run applies
+  // to whatever has not gone out yet
+  const { key } = useApiKey();
+  const keyRef = useRef(key);
+  useEffect(() => {
+    keyRef.current = key;
+  }, [key]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -130,6 +139,7 @@ export function useBatch(
         try {
           const data = await extractPage(photo, {
             signal,
+            apiKey: keyRef.current,
             onPartial: (partial) => patch(id, { data: partial }),
           });
           if (isNotLabPage(data)) {

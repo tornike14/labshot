@@ -1,7 +1,8 @@
 "use client";
 
-import { useObject } from "@ai-sdk/react";
-import { reviewSchema } from "@/lib/schema";
+import { useState } from "react";
+import { reviewPage, type PartialReview } from "@/lib/reviewStream";
+import { useApiKey } from "@/hooks/useApiKey";
 import type { PartialPage } from "@/lib/types";
 
 export function SecondRead({
@@ -13,10 +14,28 @@ export function SecondRead({
   extraction: PartialPage | undefined;
   extracting: boolean;
 }) {
-  const { object, submit, isLoading, error } = useObject({
-    api: "/api/review",
-    schema: reviewSchema,
-  });
+  // driven directly rather than through useObject, so a key the reader brought
+  // covers this pass too instead of it quietly falling back to the shared one
+  const { key } = useApiKey();
+  const [object, setObject] = useState<PartialReview | null>(null);
+  const [isLoading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  const run = async (image: string, first: PartialPage) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await reviewPage(image, first, {
+        apiKey: key,
+        onPartial: setObject,
+      });
+      setObject(result);
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error("Second read failed."));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (photo == null || extraction == null || extracting) return null;
 
@@ -39,7 +58,7 @@ export function SecondRead({
     return (
       <div className="mb-3 rounded-lg border border-accent/40 bg-accent-soft p-3">
         <button
-          onClick={() => submit({ image: photo, extraction })}
+          onClick={() => run(photo, extraction)}
           className="w-full rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
         >
           Run second read
