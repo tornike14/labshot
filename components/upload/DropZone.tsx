@@ -16,6 +16,8 @@ interface Staged {
   file: File;
   url: string;
   problem: FileProblem | null;
+  // filled in when the preview decodes, which the browser does anyway
+  longEdge?: number;
 }
 
 // react does not know these, and they are the only way to pick a folder
@@ -177,7 +179,7 @@ export function DropZone({
                 ? problemText(s.problem)
                 : over
                   ? "Over the demo limit"
-                  : willResize(s.file)
+                  : willResize(s.file, s.longEdge)
                     ? "Will be resized"
                     : null;
               return (
@@ -186,6 +188,17 @@ export function DropZone({
                   <img
                     src={s.url}
                     alt=""
+                    onLoad={(e) => {
+                      const el = e.currentTarget;
+                      const edge = Math.max(el.naturalWidth, el.naturalHeight);
+                      setStaged((prev) =>
+                        prev.map((p) =>
+                          p.id === s.id && p.longEdge !== edge
+                            ? { ...p, longEdge: edge }
+                            : p
+                        )
+                      );
+                    }}
                     className={`h-20 w-24 rounded-lg border object-cover ${
                       blocked ? "border-accent/40 opacity-50" : "border-border"
                     }`}

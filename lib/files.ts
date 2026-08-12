@@ -78,11 +78,13 @@ export function problemText(problem: FileProblem): string {
 }
 
 // true for files that will be resized before they are sent, so the drop zone
-// can say so rather than letting it look like nothing happened
-export function willResize(file: File): boolean {
-  return (
-    fileProblem(file) == null && encodedLength(file.size) > MAX_DATA_URL_CHARS
-  );
+// can say so rather than letting it look like nothing happened. longEdge comes
+// from the preview image the drop zone has already decoded, so knowing it
+// costs nothing; without it only the size reason can be predicted.
+export function willResize(file: File, longEdge?: number): boolean {
+  if (fileProblem(file) != null) return false;
+  if (encodedLength(file.size) > MAX_DATA_URL_CHARS) return true;
+  return longEdge != null && longEdge > MAX_EDGE;
 }
 
 export function readAsDataUrl(file: File): Promise<string> {
@@ -94,23 +96,27 @@ export function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
-// A phone photo regularly encodes past the budget, so an oversized page is
-// resized instead of turned away. Anything that already fits is sent
-// untouched: re-encoding a good photo only costs legibility, and handwriting
-// is the one thing on the page that has to survive. The decision is made from
-// file.size rather than by encoding first, so a 25MB file never has to become
-// a 34MB string just to be measured.
+// A page is resized for either of two reasons: it encodes past the request
+// budget, or it carries more pixels than the API will look at. The second one
+// is pure upload cost. Anthropic downscales beyond MAX_EDGE before reading,
+// so sending a 4000px photo spends the reader's bandwidth on detail that is
+// discarded at the other end, and on a brought key that upload leaves their
+// own connection rather than a datacenter.
+//
+// Anything already within both limits is sent untouched: re-encoding a good
+// photo only costs legibility, and handwriting is the one thing on the page
+// that has to survive.
 export async function prepareImage(file: File): Promise<string> {
-  if (encodedLength(file.size) <= MAX_DATA_URL_CHARS) {
-    return readAsDataUrl(file);
-  }
-
+  const withinBudget = encodedLength(file.size) <= MAX_DATA_URL_CHARS;
   const decoded = await decodeImage(file);
+
   try {
-    const scale = Math.min(
-      MAX_EDGE / Math.max(decoded.width, decoded.height),
-      1
-    );
+    const longEdge = Math.max(decoded.width, decoded.height);
+    if (withinBudget && longEdge <= MAX_EDGE) {
+      return await readAsDataUrl(file);
+    }
+
+    const scale = Math.min(MAX_EDGE / longEdge, 1);
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(decoded.width * scale));
     canvas.height = Math.max(1, Math.round(decoded.height * scale));
