@@ -24,8 +24,10 @@ export function isAcceptedType(type: string): boolean {
 // the JSON wrapper and for the ceiling to be a little under the documented one.
 export const MAX_DATA_URL_CHARS = 4 * 1024 * 1024;
 
-// base64 is 4 characters per 3 bytes, plus the "data:image/jpeg;base64," head
-function encodedLength(bytes: number): number {
+// base64 is 4 characters per 3 bytes, plus the "data:image/jpeg;base64," head.
+// Exported so a test can hold it against the platform's own body limit, which
+// is the disagreement that produced the production-only 413.
+export function encodedLength(bytes: number): number {
   return Math.ceil(bytes / 3) * 4 + 64;
 }
 

@@ -7,6 +7,11 @@ real lab.
 Each prep sheet is built to trip one check and only that check, so when a flag
 appears you know which of the three found it.
 
+The four prep sheets are transcribed into `tests/fixtures/`, and
+`tests/samples.test.ts` asserts each row of the table below. If a threshold
+changes and quietly rewrites what a sample demonstrates, that fails rather
+than waiting to be noticed by someone trying the app.
+
 | File | Expected result |
 | --- | --- |
 | `prep-01-clean.jpg` | Five reagent rows, six steps, nothing flagged. The baseline. |

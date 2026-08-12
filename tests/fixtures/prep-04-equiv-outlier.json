@@ -1,0 +1,24 @@
+{
+  "looks_like_lab_page": true,
+  "page": {
+    "date": "2026-07-15",
+    "sample_id": "TN-201b",
+    "title": "Suzuki coupling of 4-bromoanisole",
+    "aim": "repeat with 2-bromopyridine at 4 mmol, page 2 of 2"
+  },
+  "reagents": [
+    { "name": "Pd(OAc)2", "mw": 224.51, "equiv": 0.05, "mmol": 0.2, "mass_g": 0.045 },
+    { "name": "2-bromopyridine", "mw": 158.0, "equiv": 1.0, "mmol": 4.0, "mass_g": 0.632 },
+    { "name": "phenylboronic acid", "mw": 121.93, "equiv": 1.2, "mmol": 4.8, "mass_g": 0.585 },
+    { "name": "K3PO4", "mw": 212.27, "equiv": 3.0, "mmol": 18.0, "mass_g": 3.821 },
+    { "name": "dioxane", "mw": 88.11, "mass_g": 18.0 }
+  ],
+  "procedure": [
+    { "n": 1, "text": "Combine K3PO4 and phenylboronic acid in a dry Schlenk tube." },
+    { "n": 2, "text": "Add 2-bromopyridine in 15 mL dioxane, freeze pump thaw twice." },
+    { "n": 3, "text": "Add Pd(OAc)2, backfill with N2." },
+    { "n": 4, "text": "Heat to 90 C, stir 12 h." },
+    { "n": 5, "text": "Cool, dilute with 20 mL EtOAc, wash with 10 mL brine." },
+    { "n": 6, "text": "Dry over Na2SO4 and concentrate for NMR." }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "looks_like_lab_page": true,
+  "page": {
+    "date": "2026-07-14",
+    "sample_id": "TN-201",
+    "title": "Suzuki coupling of 4-bromoanisole",
+    "aim": "5 mmol scale test coupling, screen for conversion at 6 h"
+  },
+  "reagents": [
+    { "name": "Pd(OAc)2", "mw": 224.51, "equiv": 0.05, "mmol": 0.25, "mass_g": 0.056 },
+    { "name": "4-bromoanisole", "mw": 187.03, "equiv": 1.0, "mmol": 5.0, "mass_g": 0.935 },
+    { "name": "phenylboronic acid", "mw": 121.93, "equiv": 1.2, "mmol": 6.0, "mass_g": 0.732 },
+    { "name": "K2CO3", "mw": 138.21, "equiv": 2.0, "mmol": 10.0, "mass_g": 1.382 },
+    { "name": "toluene", "mw": 92.14, "mass_g": 25.0 }
+  ],
+  "procedure": [
+    { "n": 1, "text": "Charge a 100 mL flask with K2CO3 and phenylboronic acid." },
+    { "n": 2, "text": "Add 4-bromoanisole in 20 mL toluene, sparge with N2 for 10 min." },
+    { "n": 3, "text": "Add Pd(OAc)2 as a solid under positive N2 pressure." },
+    { "n": 4, "text": "Heat to 80 C, stir 6 h." },
+    { "n": 5, "text": "Cool to RT, filter through celite, rinse with 5 mL toluene." },
+    { "n": 6, "text": "Concentrate and take a crude NMR before column." }
+  ]
+}

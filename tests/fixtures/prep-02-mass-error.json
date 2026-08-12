@@ -1,0 +1,24 @@
+{
+  "looks_like_lab_page": true,
+  "page": {
+    "date": "2026-07-18",
+    "sample_id": "TN-202",
+    "title": "Amide coupling, benzoic acid + benzylamine",
+    "aim": "4 mmol reference amide for the calibration curve"
+  },
+  "reagents": [
+    { "name": "benzoic acid", "mw": 122.12, "equiv": 1.0, "mmol": 4.0, "mass_g": 0.488 },
+    { "name": "EDC.HCl", "mw": 191.7, "equiv": 1.2, "mmol": 4.8, "mass_g": 2.92 },
+    { "name": "DMAP", "mw": 122.17, "equiv": 0.1, "mmol": 0.4, "mass_g": 0.049 },
+    { "name": "benzylamine", "mw": 107.15, "equiv": 1.1, "mmol": 4.4, "mass_g": 0.471 },
+    { "name": "dichloromethane", "mw": 84.93, "mass_g": 20.0 }
+  ],
+  "procedure": [
+    { "n": 1, "text": "Dissolve benzoic acid and DMAP in 15 mL DCM, cool to 0 C." },
+    { "n": 2, "text": "Add EDC.HCl in one portion, stir 15 min at 0 C." },
+    { "n": 3, "text": "Add benzylamine dropwise over 5 min." },
+    { "n": 4, "text": "Warm to RT, stir overnight." },
+    { "n": 5, "text": "Wash with 10 mL 1 M HCl then 10 mL sat. NaHCO3." },
+    { "n": 6, "text": "Dry over Na2SO4, concentrate." }
+  ]
+}

@@ -1,6 +1,10 @@
 import type { NotebookPage, Reagent } from "./schema";
 
-export type PartialReagent = Partial<Reagent> & {
+// Omit before widening, because intersecting a string[] with a
+// (string | undefined)[] leaves the narrower one in force and the holes a
+// partial stream leaves in the array become unrepresentable. verifyReagents
+// filters for exactly those holes, so the type has to admit they happen.
+export type PartialReagent = Omit<Partial<Reagent>, "low_confidence"> & {
   low_confidence?: (string | undefined)[];
 };
 

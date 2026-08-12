@@ -1,0 +1,21 @@
+{
+  "looks_like_lab_page": true,
+  "page": {
+    "date": "2026-07-22",
+    "sample_id": "TN-203",
+    "title": "Borohydride reduction of 4-nitrobenzaldehyde",
+    "aim": "5 mmol reduction to the benzyl alcohol"
+  },
+  "reagents": [
+    { "name": "4-nitrobenzaldehyde", "mw": 151.12, "equiv": 1.0, "mmol": 5.0, "mass_g": 0.756 },
+    { "name": "sodium borohydride", "mw": 47.83, "equiv": 2.0, "mmol": 10.0, "mass_g": 0.478 },
+    { "name": "methanol", "mw": 32.04, "mass_g": 20.0 }
+  ],
+  "procedure": [
+    { "n": 1, "text": "Dissolve 4-nitrobenzaldehyde in 15 mL methanol, cool to 0 C." },
+    { "n": 2, "text": "Add sodium borohydride portionwise over 10 min, watch gas evolution." },
+    { "n": 3, "text": "Stir 1 h at 0 C, then warm to RT." },
+    { "n": 4, "text": "Quench with 5 mL sat. NH4Cl, remove methanol under vacuum." },
+    { "n": 5, "text": "Extract with 3 x 10 mL EtOAc, dry over MgSO4." }
+  ]
+}

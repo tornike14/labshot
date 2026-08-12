@@ -47,6 +47,14 @@ Digitizes handwritten lab notebook pages into a live dashboard. The differentiat
 - Upload size is budgeted on the encoded data URL (`MAX_DATA_URL_CHARS` in `lib/files.ts`), never on `file.size`. A serverless request body over 4.5MB is rejected by the host with its own 413 before the route runs, and base64 inflates bytes by 4/3, so a file-size budget lets the client send what the platform then refuses. Localhost has no body limit, so this failure only ever shows up in production. `prepareImage` and `lib/request.ts` share the one constant.
 - Accepted formats are JPEG, PNG and WebP, listed once in `lib/files.ts` and enforced on both sides. The API also takes GIF, deliberately left out. An unsupported format comes back from the API as an empty stream, which is indistinguishable from a page that was not a lab page, so it has to be caught before the call. Oversized photos are resized client-side rather than rejected.
 
+## Tests
+
+- Vitest, `npm test`. Node environment by default; the two hook files opt into jsdom with a `@vitest-environment` comment of their own. The `@/` alias comes from tsconfig via `resolve.tsconfigPaths`, so there is no second copy of it to keep in step.
+- Everything lives in `tests/`, never beside the source, so `next build` does not have to reason about it.
+- The suite is over the pure layer and stops there: `lib/verify.ts` first, then the sample fixtures, then the parsing and budgeting helpers. `tests/fixtures/*.json` are the four prep sheets in `samples/` transcribed field for field, and `tests/samples.test.ts` asserts each one produces the outcome `samples/README.md` claims, which keeps that table from rotting into prose.
+- Deliberately absent: component snapshots (churn, no signal), Playwright (the only meaningful path costs real money per run), and the route handlers, which are four lines around `streamObject`. Test `rejectBadRequest` directly with a constructed `Request` instead. Anything needing a live key is not a test.
+- None of the three real bugs found so far would have been caught by a unit test. Coverage is not the goal; keep the suite small and sharp.
+
 ## Agent files
 
 - AGENTS.md and CLAUDE.md are identical copies. Any edit to one must be mirrored to the other. The one exception is the Next.js-managed block at the bottom of AGENTS.md, which `next dev` maintains on its own.
