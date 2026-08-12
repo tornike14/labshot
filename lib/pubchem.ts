@@ -51,8 +51,14 @@ export function fetchMolecularWeight(name: string): Promise<number | null> {
 
 export const WATER_MW = 18.015;
 
-// counts hydrate waters in names like "La(NO3)3·6H2O" or "nickel chloride hexahydrate"
-const HYDRATE_DIGIT = /[·.\s*x](\d+)\s*H2O\s*$/i;
+// Counts hydrate waters in names like "La(NO3)3·6H2O" or "nickel chloride
+// hexahydrate". The separator may be spaced out, since that is as ordinary a
+// way to write it as the closed-up form, and stripHydrate has to take the
+// whole suffix off: a leftover separator resolves to nothing at PubChem and
+// the row loses its MW check without saying so. Whitespace alone counts as a
+// separator, but only one punctuation character may appear, so a name that
+// happens to end in one of them keeps it.
+const HYDRATE_DIGIT = /(?:\s*[·.*x]\s*|\s+)(\d+)\s*H2O\s*$/i;
 const HYDRATE_WORD =
   /(mono|di|tri|tetra|penta|hexa|hepta|octa|nona|deca)hydrate\s*$/i;
 const WORD_COUNTS: Record<string, number> = {
